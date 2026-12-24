@@ -8,7 +8,7 @@
 \input{ea_numbers.tex}
 \setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
 \title{\vspace{-1.2cm}\Large Pricing unhedgeable tail risk:\\ the implied capital charge in the volatility surface\\[2pt]\normalsize Extended abstract --- FMF200, University of Toronto}
-\author{Alvaro Mac\'ias\\ \small AFMA Ingenier\'ia SpA, Santiago, Chile}
+\author{Alvaro Mac\'ias\\ \small AFMA Ingenier\'ia SpA, Santiago, Chile \and Jorge P. Zubelli\\ \small Khalifa University, Abu Dhabi, UAE}
 \date{\small 19 December 2026}
 \begin{document}
 \maketitle
@@ -51,7 +51,7 @@ Grid: five maturities (1M--2Y) $\times$ eight out-of-the-money strikes; $20{,}00
 Case & Market / calibration & $\hat h$ median (IQR) & IV RMSE (pts)\\
 \midrule
 Null & Black--Scholes, $h=0$ / GBM & \Voneh\ (\Vonehi); $\le0.01$ in \Vonecount/10 & \Voner\\
-Recovery & Merton jumps $+$ charge $h=0.12$ / same shape & \Vtwoh\ (\Vtwohi) & \Vtwor\\
+Recovery & Merton $+$ charge $h=0.12$ / same shape & \Vtwoh\ (\Vtwohi) & \Vtwor\\
 Wrong shape & same market / GBM (no jumps) & \Vtwobh\ (\Vtwobhi) & \Vtwobr\\
 Correction rule & market under Esscher rule / drift-shift rule & \VtwoEh\ (\VtwoEhi) & \VtwoEr\\
 \bottomrule
@@ -71,7 +71,7 @@ Correction rule & market under Esscher rule / drift-shift rule & \VtwoEh\ (\Vtwo
 \section*{4. Reading and work in progress}
 Under martingale scenarios any excess of a quote over $\E^P[H]$ is payment for unhedgeable risk; the mean--ES rule gives that payment a specific shape, $hT\,\Capl^*_K$, and a regulatory reading (ES at $97.5\%$ times a cost of capital). The implied $h$ is not a model-free market parameter: it equals the capital charge plus any premium the reference measure does not model, and it inherits the errors of that measure. The result is a conditional reading for a desk: given its own risk model and correction rule, what capital charge is the market paying? For the talk we plan: a detection stage that separates ``charge present'', ``no material charge'' and ``not identified'' before any estimate is read; the sensitivity of $\hat h$ to perturbations of the reference measure and the behaviour of changes in $\hat h$ over time under a fixed measure; and, data permitting, an illustration on index options.
 
-\textbf{Process.} Criteria and decision rules were written before each run; the estimator was corrected once after independent review (cross-fitting, strike-independent hedge family) and all affected cases were re-run with unchanged criteria and new seeds. Specifications evaluated to date: 28.
+\textbf{Process.} Criteria and decision rules were written before each run; the estimator was corrected once after independent review (cross-fitting, strike-independent hedge family) and all affected cases were re-run with unchanged criteria and new seeds.
 
 {\footnotesize
 \begin{thebibliography}{9}\setlength{\itemsep}{0pt}
