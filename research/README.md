@@ -10,5 +10,7 @@ Documentos de diseño escritos antes de cada corrida (copias de los documentos d
 | c1-es-vs-variance-design.md | C1: cargo ES contra cargo varianza | Corrido: distinguibles |
 | c1b-es-vs-sd-design.md | C1b: cargo ES contra desviación estándar | Corrido: separación débil con escala T |
 | remediation-run-c.md | Re-corrida C tras los referees | Corrido: V1 y V2 cumplen |
+| kva-book-design.md | Uso (f): KVA a nivel de cartera | Corrido: descriptivo |
+| objective-surface-design.md | Superficie del funcional J(σ, h) | Corrido: descriptivo |
 
 El diseño de la demostración de usos está en el encabezado de `../sim/uses_demo.py`.
