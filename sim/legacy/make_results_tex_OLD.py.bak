@@ -1,0 +1,39 @@
+"""Build results_validation.tex from results_validate_capital_*.csv (no number typed by hand)."""
+import pandas as pd
+
+rows = []
+spec = [("V1", "Null (BS market, GBM)", 0.20, 0.0), ("V2", "Recovery (Merton, $h=0.12$)", 0.15, 0.12),
+        ("V2b", "Misspecified $P$ (Merton market, GBM)", 0.15, 0.12)]
+for case, label, s, h in spec:
+    d = pd.read_csv(f"results_validate_capital_{case}.csv")
+    es = 100 * (d.sigma_hat - s)
+    q = lambda x: x.quantile(0.75) - x.quantile(0.25)
+    rows.append(
+        f"{label} & {len(d)} & {es.median():+.3f} & {q(es):.3f} & {d.h_hat.median():.4f} & {q(d.h_hat):.4f} & "
+        f"{d.corr_Jsigma_Jh.median():.3f} & {d.info_h.median():.3f} & {d.iv_rmse_volpts.median():.3f} \\\\")
+v1 = pd.read_csv("results_validate_capital_V1.csv")
+v2 = pd.read_csv("results_validate_capital_V2.csv")
+n_small = int((v1.h_hat <= 0.01).sum())
+s1 = (100 * (v1.sigma_hat - 0.20)).abs().median()
+h2 = (v2.h_hat - 0.12).abs().median()
+iq2 = v2.h_hat.quantile(0.75) - v2.h_hat.quantile(0.25)
+s2 = (100 * (v2.sigma_hat - 0.15)).abs().median()
+pass1 = s1 < 0.05 and n_small >= 8
+pass2 = h2 < 0.02 and iq2 < 0.03 and s2 < 0.10
+tex = r"""\paragraph{Results.} Medians over seeds; $\hat\sigma$ errors in volatility points; $h$ per year.
+\begin{center}\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Case & Seeds & $\hat\sigma$ err. & IQR & $\hat h$ & IQR & corr$(J_\sigma,J_h)$ & $I_h$ & IV RMSE \\
+\midrule
+""" + "\n".join(rows) + r"""
+\bottomrule
+\end{tabular}
+\end{center}
+""" + (f"V1: median $|\\hat\\sigma-0.20|={s1:.3f}$ vol points and $\\hat h\\le0.01$ in {n_small} of 10 seeds: "
+       f"{'criteria met' if pass1 else 'criteria NOT met'}. "
+       f"V2: median $|\\hat h-0.12|={h2:.4f}$, IQR {iq2:.4f}, median $|\\hat\\sigma-0.15|={s2:.3f}$ vol points: "
+       f"{'criteria met' if pass2 else 'criteria NOT met'}. "
+       "Source: \\texttt{results\\_validate\\_capital\\_*.csv}.\n")
+open("/home/claude/tex/results_validation.tex", "w").write(tex)
+print(tex)

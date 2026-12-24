@@ -1,0 +1,85 @@
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,enumitem}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newcommand{\E}{\mathbb{E}}\newcommand{\ES}{\mathrm{ES}_\alpha}\newcommand{\Capl}{\mathrm{Cap}}
+\input{ea_numbers.tex}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+\title{\vspace{-1.2cm}\Large Pricing unhedgeable tail risk:\\ the implied capital charge in the volatility surface\\[2pt]\normalsize Extended abstract --- FMF200, University of Toronto}
+\author{Alvaro Mac\'ias\\ \small AFMA Ingenier\'ia SpA, Santiago, Chile}
+\date{\small 19 December 2026}
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+
+\paragraph{Question.} How much of the implied volatility surface is the price of risk that a dealer cannot hedge? We read that part as a capital charge, state the pricing rule that produces it, and study the inverse problem: reading the charge from quotes and establishing when that reading is identified. All numerical results are synthetic, against criteria fixed before each run; negative results are reported.
+
+\section*{1. Pricing rule}
+Dates $0=t_0<\dots<t_N=T$; discounted underlying $X_k$; $P$ is a \emph{reference scenario measure}: the shape of the underlying under the user's risk model, corrected to be a martingale by a declared rule. For a convex family $\Phi$ of predictable hedges with gain $G(\varphi)=\sum_k\varphi_k\Delta X_k$ and discounted payoff $H_K$, the seller's residual is $X_K(\varphi)=H_K-G(\varphi)$. With $\ES$ the Expected Shortfall at $\alpha=0.975$ and $\lambda\in[0,1]$,
+\[
+\rho_\lambda(X)=(1-\lambda)\,\E^P[X]+\lambda\,\ES(X),\qquad C(K)=\inf_{\varphi\in\Phi}\rho_\lambda\big(X_K(\varphi)\big),\qquad \lambda=hT .
+\]
+$\ES(X)-\E^P[X]$ is the capital held against the residual beyond its expected cost; held over $[0,T]$ at a required excess return $h$ per year it costs $hT$ per unit. The rule is a mean--Expected-Shortfall instance of pricing with a coherent risk measure \cite{at,ru}, in the family of good-deal bounds \cite{csr,jk}; it differs from variance-based pricing of the unhedgeable part of an option \cite{gpp} in penalising only the loss tail and in being positively homogeneous.
+
+\begin{proposition}[Structure]
+Assume $\E^P[G(\varphi)]=0$ for all $\varphi\in\Phi$ and $\lambda\in[0,1]$. Let $\Capl_K(\varphi)=\ES(X_K(\varphi))-\E^P[X_K(\varphi)]$ and $\Capl^*_K=\inf_\Phi\Capl_K$.
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=0pt,topsep=2pt]
+\item $C(K)=\E^P[H_K]+\lambda\,\Capl^*_K$, with $0\le\Capl^*_K\le\ES(H_K)-\E^P[H_K]$; the optimal hedge does not depend on $\lambda$.
+\item If $\Phi$ is finite-dimensional and linear the infimum is attained, and $\Capl^*_K=0$ if and only if $H_K$ is replicable within $\Phi$.
+\item If $\Phi$ does not depend on $K$, then $K\mapsto C(K)$ is nonincreasing, convex, with slope at least $-e^{-rT}$: no vertical-spread or butterfly arbitrage. Put--call parity holds if $\Phi\pm1\subset\Phi$.
+\item If $\Capl^*_K>0$, a quote $c$ has a unique implied $\hat\lambda_K=(c-\E^P[H_K])/\Capl^*_K$, Lipschitz with constant $1/\Capl^*_K$.
+\item On a finite scenario set with linear $\Phi$: $C(H)=\max_{Q\in\mathcal Q_\lambda}\E^Q[H]$, where $\mathcal Q_\lambda$ contains the measures that price the hedges at zero with $1-\lambda\le dQ/dP\le1-\lambda+\lambda/(1-\alpha)$.
+\end{enumerate}
+\end{proposition}
+Key steps: (i) the mean of the residual does not depend on the hedge; (ii) if $\E[Y]=0$ and $\ES(Y)=0$ then $Y=0$ a.s., which gives coercivity; (iii) convexity of $K\mapsto(s-K)^+$ and of $\rho_\lambda$; (v) the dual form of ES and a minimax exchange. Without martingale scenarios and for small $\lambda$ the price is $-\infty$ (a positive-drift position has negative $\rho_\lambda$): the martingale correction is what makes the price finite, and its rule is a modelling choice. The maximiser in (v) changes with the strike, so the band constrains each quote but does not bound the Breeden--Litzenberger density of the surface. Calendar consistency, the dual on general spaces, and consistency of the numerical estimator are open.
+
+\section*{2. Inverse problem and estimator}
+Given quotes $C^{\rm mkt}_i$ (strike $K_i$, maturity $T_i$) and a reference family with free scale $\sigma$, we fit one charge $h$ for the whole surface, $\lambda_{T}=hT$. For each $\sigma$: fair values $\widehat\E[H_i](\sigma)$ by variance-minimising Hedged Monte Carlo \cite{pbs}, cross-fitted (hedge coefficients from one half of the paths, mean on the other); tail capital $\widehat{\Capl}{}^*_i(\sigma)$ by a Rockafellar--Uryasev linear programme \cite{ru} on training paths, measured out of sample, over a hedge family common to all strikes of a maturity (Black--Scholes deltas at fixed anchor strikes, used as basis functions only). By (i) the charge has a closed form for each $\sigma$ (variable projection),
+\[
+\hat h(\sigma)=\min\Big\{\tfrac1{T_{\max}},\max\Big(0,\frac{\sum_iw_ir_ix_i}{\sum_iw_ix_i^2}\Big)\Big\},\quad r_i=C^{\rm mkt}_i-\widehat\E[H_i](\sigma),\quad x_i=T_i\,\widehat{\Capl}{}^*_i(\sigma),\quad w_i=\mathrm{vega}_i^{-2},
+\]
+and $\sigma$ is found by a one-dimensional bounded search. Identification is measured, not assumed: information on $h$ and the weighted correlation of the $\sigma$ and $h$ Jacobian columns are reported, and under complete hedging $\Capl^*=0$ returns ``not identified''.
+
+\section*{3. Synthetic evidence (ten seeds per case unless stated; median and IQR)}
+Grid: five maturities (1M--2Y) $\times$ eight out-of-the-money strikes; $20{,}000$ paths ($8{,}000$ fit the ES hedge).
+
+\begin{center}\small
+\begin{tabular}{llcc}
+\toprule
+Case & Market / calibration & $\hat h$ median (IQR) & IV RMSE (pts)\\
+\midrule
+Null & Black--Scholes, $h=0$ / GBM & \Voneh\ (\Vonehi); $\le0.01$ in \Vonecount/10 & \Voner\\
+Recovery & Merton jumps $+$ charge $h=0.12$ / same shape & \Vtwoh\ (\Vtwohi) & \Vtwor\\
+Wrong shape & same market / GBM (no jumps) & \Vtwobh\ (\Vtwobhi) & \Vtwobr\\
+Correction rule & market under Esscher rule / drift-shift rule & \VtwoEh\ (\VtwoEhi) & \VtwoEr\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{What works.} With the reference measure known the charge is recovered and none is found in the zero-charge benchmark; the fitted surfaces show \Arb\ static-arbitrage violations in 40 calibrations. Cross-fitting matters: fitting the Hedged Monte Carlo coefficients on the same paths biased the fair value by \Bins\ vol points under jumps (\Bcf\ cross-fitted).
+
+\textbf{Where identification ends.}
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\item \emph{Shape of the reference measure.} A missing jump component is absorbed into the charge (third row), with a visibly poor fit.
+\item \emph{Martingale-correction rule.} Generating the market with an Esscher correction and calibrating with a diffusion-drift correction moves $\hat h$ from $0.12$ to \VtwoEh.
+\item \emph{Estimated dynamics.} True dynamics GJR-GARCH with Student-$t$ innovations, estimated by maximum likelihood with parameter uncertainty propagated (10 parameter draws, 5 seeds; set $=[q_5,q_{95}]$ of $\hat h$). Pre-registered rule: informative if the set excludes $0$ with width below $0.10$ in at least 4 of 5 seeds. With 10 years of history: informative \Gteninf/5, coverage of the true value \Gtencov/5, false positives in a null market \Gtenfp/5, median width \Gtenw. With 30 years: \Gthirtyinf/5, \Gthirtycov/5, \Gthirtyfp/5, width \Gthirtyw. Not informative in either case; with the true dynamics the same code recovers $h$.
+\item \emph{Shape of the charge.} Against a variance charge $\kappa T\,\mathrm{Var}^*_K$ with its best-fitting scale, the ES charge differs by more than $0.10$ vol points on \CMvarn/40 (Merton) and \CGvarn/40 (GJR) options. Against a standard-deviation charge $\kappa T\sigma^*_K$: \CMsdn/40 and \CGsdn/40, median difference \CMsdd\ and \CGsdd\ vol points. The ES charge separates from variance-based pricing but hardly from a homogeneous dispersion charge.
+\end{itemize}
+
+\section*{4. Reading and work in progress}
+Under martingale scenarios any excess of a quote over $\E^P[H]$ is payment for unhedgeable risk; the mean--ES rule gives that payment a specific shape, $hT\,\Capl^*_K$, and a regulatory reading (ES at $97.5\%$ times a cost of capital). The implied $h$ is not a model-free market parameter: it equals the capital charge plus any premium the reference measure does not model, and it inherits the errors of that measure. The result is a conditional reading for a desk: given its own risk model and correction rule, what capital charge is the market paying? For the talk we plan: a detection stage that separates ``charge present'', ``no material charge'' and ``not identified'' before any estimate is read; the sensitivity of $\hat h$ to perturbations of the reference measure and the behaviour of changes in $\hat h$ over time under a fixed measure; and, data permitting, an illustration on index options.
+
+\textbf{Process.} Criteria and decision rules were written before each run; the estimator was corrected once after independent review (cross-fitting, strike-independent hedge family) and all affected cases were re-run with unchanged criteria and new seeds. Specifications evaluated to date: 28.
+
+{\footnotesize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}
+\bibitem{at} C. Acerbi, D. Tasche. On the coherence of expected shortfall. \emph{J. Banking \& Finance} 26 (2002) 1487--1503.
+\bibitem{csr} J. Cochrane, J. Sa\'a-Requejo. Beyond arbitrage: good-deal asset price bounds in incomplete markets. \emph{J. Political Economy} 108 (2000) 79--119.
+\bibitem{gpp} N. G\^arleanu, L. Pedersen, A. Poteshman. Demand-based option pricing. \emph{Review of Financial Studies} 22 (2009) 4259--4299.
+\bibitem{jk} S. Jaschke, U. K\"uchler. Coherent risk measures and good-deal bounds. \emph{Finance and Stochastics} 5 (2001).
+\bibitem{pbs} M. Potters, J.-P. Bouchaud, D. Sestovic. Hedged Monte-Carlo: low variance derivative pricing with objective probabilities. \emph{Physica A} 289 (2001) 517--525.
+\bibitem{ru} R. T. Rockafellar, S. Uryasev. Optimization of conditional value-at-risk. \emph{J. Risk} 2 (2000) 21--42.
+\end{thebibliography}}
+\end{document}

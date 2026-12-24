@@ -1,0 +1,226 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ES}{\mathrm{ES}_\alpha}
+\newcommand{\Cap}{\mathrm{Cap}}
+\newcommand{\R}{\mathbb{R}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\title{Pricing unhedgeable tail risk:\\ a capital-charge reading of the implied volatility surface}
+\author{Alvaro Mac\'ias\\ AFMA Ingenier\'ia SpA, Santiago, Chile}
+\date{Working draft, 12 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The implied volatility surface mixes the market's view of the distribution of the underlying with a charge for the capital a dealer must hold against the risk its hedge cannot remove. We price an option as the cost of the hedge that minimises a convex combination of expected loss and Expected Shortfall of the hedging residual, with weight $\lambda = hT$ (cost of capital times maturity). Under martingale scenarios the price splits into a fair value and $\lambda$ times the irreducible tail capital. The prices are free of static arbitrage in strike for any real-world dynamics, satisfy put--call parity, and admit a dual form as the largest expected payoff over pricing measures whose density with respect to the real-world measure lies in a band fixed by $\lambda$. Inverting market quotes yields an implied capital charge. This note states the formulation, the results proved so far, the calibration protocol, and two validations on synthetic markets.
+\end{abstract}
+
+\paragraph{Status.} Theory in draft; proofs not yet checked by a second reader. No market data has been used. Section~\ref{sec:validation} reports validations against known truth only. References marked [unv.] have not been verified.
+
+\section{Setting}\label{sec:setting}
+
+Let $(\Omega,\mathcal F,(\mathcal F_k)_{k=0}^N,P)$ be a filtered probability space, with dates $0=t_0<t_1<\dots<t_N=T$. $P$ is the real-world measure. The discounted underlying is $X_k = e^{-rt_k}S_k$, adapted, with $S_N\ge 0$ and $S_N\in L^1(P)$; write $\Delta X_k = X_{k+1}-X_k$.
+
+\paragraph{Hedges.} $\Phi$ is a convex set of predictable processes $\varphi=(\varphi_0,\dots,\varphi_{N-1})$ with $\varphi_k\Delta X_k\in L^1(P)$, containing $0$. The discounted hedging gain is
+\begin{equation}
+G(\varphi)=\sum_{k=0}^{N-1}\varphi_k\,\Delta X_k ,
+\end{equation}
+linear in $\varphi$.
+
+\paragraph{Payoff and residual.} For a strike $K\ge 0$, $H_K = e^{-rT}(S_N-K)^+$. The seller's residual after hedging is
+\begin{equation}
+X_K(\varphi) = H_K - G(\varphi).
+\end{equation}
+
+\paragraph{Tail functional.} Losses are positive. For $\alpha\in(0,1)$,
+\begin{equation}
+\ES(X)=\frac{1}{1-\alpha}\int_\alpha^1 q_u(X)\,du ,
+\end{equation}
+with $q_u$ the $u$-quantile. For $\lambda\in[0,1]$,
+\begin{equation}\label{eq:rho}
+\rho_\lambda(X) = (1-\lambda)\,\E^P[X] + \lambda\,\ES(X) = \E^P[X] + \lambda\big(\ES(X)-\E^P[X]\big).
+\end{equation}
+
+\begin{lemma}\label{lem:rho}
+On $L^1(P)$, $\rho_\lambda$ is monotone, cash-equivariant ($\rho_\lambda(X+c)=\rho_\lambda(X)+c$), convex, positively homogeneous, satisfies $\rho_\lambda(X)\ge \E^P[X]$, and is $(1-\alpha)^{-1}$-Lipschitz in the $L^1$ norm.
+\end{lemma}
+\begin{proof}
+$\E^P$ and $\ES$ are coherent [Acerbi--Tasche 2002, unv.]; a combination with nonnegative weights preserves monotonicity, cash equivariance, convexity and positive homogeneity, and $\lambda\le 1$ keeps the weight on $\E^P$ nonnegative. $\ES(X)\ge\E^P[X]$ gives the lower bound. Finally $|\ES(X)-\ES(Y)|\le \E|X-Y|/(1-\alpha)$ and $\E$ is $1$-Lipschitz.
+\end{proof}
+
+\paragraph{Reading of $\lambda$.} $\ES(X)-\E^P[X]$ is the capital held against the residual beyond its expected cost. Held over $[0,T]$ at a required excess return $h$ per year, its cost is $hT$ per unit of capital. We set $\lambda=hT$, which lies in $[0,1]$ for any realistic $h$ and $T$.
+
+\section{The tail-capital price}\label{sec:price}
+
+\begin{definition}\label{def:price}
+The tail-capital ask price of the call with strike $K$ is
+\begin{equation}\label{eq:price}
+C(K) = \inf_{\varphi\in\Phi}\;\rho_\lambda\big(X_K(\varphi)\big).
+\end{equation}
+\end{definition}
+
+\begin{assumption}[No acceptable free lunch]\label{ass:A}
+$\rho_\lambda(-G(\varphi))\ge 0$ for every $\varphi\in\Phi$.
+\end{assumption}
+
+\begin{remark}
+If $\Phi$ is a cone and $\rho_\lambda(-G(\varphi_0))<0$ for some $\varphi_0$, then $\rho_\lambda(H_K-tG(\varphi_0))\le\rho_\lambda(H_K)+t\rho_\lambda(-G(\varphi_0))\to-\infty$, so $C\equiv-\infty$. With $D(\varphi)=\ES(-G(\varphi))-\E[-G(\varphi)]\ge 0$, Assumption~\ref{ass:A} reads $\E^P[G(\varphi)]\le\lambda D(\varphi)$: the capital charge must exceed the best gain-to-tail-capital ratio of trading the underlying alone. At $\lambda=0$ and unrestricted $\Phi$ it forces $\E^P[G(\varphi)]=0$.
+\end{remark}
+
+\begin{proposition}[Finiteness]\label{prop:finite}
+Under Assumption~\ref{ass:A}, $0\le -\rho_\lambda(-H_K)\le C(K)\le \rho_\lambda(H_K)<\infty$.
+\end{proposition}
+\begin{proof}
+The upper bound is $\varphi=0$. Since $-G(\varphi)=X_K(\varphi)+(-H_K)$, subadditivity gives $\rho_\lambda(-G(\varphi))\le\rho_\lambda(X_K(\varphi))+\rho_\lambda(-H_K)$; with Assumption~\ref{ass:A}, $\rho_\lambda(X_K(\varphi))\ge-\rho_\lambda(-H_K)$ for every $\varphi$. Finally $-H_K\le0$ gives $\rho_\lambda(-H_K)\le0$.
+\end{proof}
+
+\section{Decomposition under martingale scenarios}\label{sec:decomp}
+
+\begin{proposition}[Fair value plus capital]\label{prop:decomp}
+Suppose $\E^P[G(\varphi)]=0$ for every $\varphi\in\Phi$ (martingale scenarios for the hedge family). Define the tail capital of a hedge and the irreducible tail capital
+\begin{equation}
+\Cap_K(\varphi)=\ES\big(X_K(\varphi)\big)-\E^P\big[X_K(\varphi)\big],\qquad \Cap^*_K=\inf_{\varphi\in\Phi}\Cap_K(\varphi).
+\end{equation}
+Then, for every $\lambda\in[0,1]$,
+\begin{equation}\label{eq:decomp}
+C(K) = \E^P[H_K] + \lambda\,\Cap^*_K ,
+\end{equation}
+and for $\lambda>0$ the set of optimal hedges in \eqref{eq:price} equals the set of minimisers of $\Cap_K$, which does not depend on $\lambda$.
+\end{proposition}
+\begin{proof}
+$\E^P[X_K(\varphi)]=\E^P[H_K]-\E^P[G(\varphi)]=\E^P[H_K]$ for every $\varphi$. By \eqref{eq:rho}, $\rho_\lambda(X_K(\varphi))=\E^P[H_K]+\lambda\,\Cap_K(\varphi)$, whose first term does not depend on $\varphi$. Take the infimum.
+\end{proof}
+
+\begin{remark}
+Two consequences drive the computation. (i) The fair value $\E^P[H_K]$ can be estimated with any hedge as a control variate; Hedged Monte Carlo with the variance criterion [Potters--Bouchaud--Sestovic 2001, unv.] is used. (ii) $\Cap^*_K$ is a single Rockafellar--Uryasev linear program [Rockafellar--Uryasev 2000, unv.], solved once, independently of $\lambda$. Then $\lambda$ is read off a quote in closed form: $\hat\lambda_K=(C^{\rm mkt}_K-\E^P[H_K])/\Cap^*_K$. Without martingale scenarios the mean depends on the hedge, the decomposition fails, and the martingale defect of Hedged Monte Carlo reappears.
+\end{remark}
+
+\begin{remark}
+$\Cap^*_0=0$, because $\varphi\equiv1$ replicates $H_0$ exactly; and $\Cap^*_K\to0$ as $K\to\infty$ (Theorem~\ref{thm:strike}). The charge lives in the middle of the strike range.
+\end{remark}
+
+\section{Static no-arbitrage}\label{sec:noarb}
+
+\begin{theorem}\label{thm:strike}
+Under Assumption~\ref{ass:A}, $K\mapsto C(K)$ is nonincreasing, satisfies $C(K_1)-C(K_2)\le e^{-rT}(K_2-K_1)$ for $K_1\le K_2$, is convex, and $C(K)\to0$ as $K\to\infty$. Hence no vertical spread or butterfly built from $C(\cdot)$ is an arbitrage.
+\end{theorem}
+\begin{proof}
+\emph{Monotonicity.} $K_1\le K_2$ implies $X_{K_2}(\varphi)\le X_{K_1}(\varphi)$; apply monotonicity of $\rho_\lambda$ and take infima.
+\emph{Slope.} $H_{K_1}\le H_{K_2}+e^{-rT}(K_2-K_1)$; apply monotonicity and cash equivariance.
+\emph{Convexity.} Let $K_\theta=\theta K_1+(1-\theta)K_2$ and $\varphi_\theta=\theta\varphi_1+(1-\theta)\varphi_2\in\Phi$. Since $x\mapsto(s-x)^+$ is convex and $G$ is linear,
+\[
+X_{K_\theta}(\varphi_\theta)\le\theta X_{K_1}(\varphi_1)+(1-\theta)X_{K_2}(\varphi_2)\quad\text{a.s.}
+\]
+Monotonicity and convexity of $\rho_\lambda$ give $C(K_\theta)\le\theta\rho_\lambda(X_{K_1}(\varphi_1))+(1-\theta)\rho_\lambda(X_{K_2}(\varphi_2))$; take infima over $\varphi_1,\varphi_2$ (finite by Proposition~\ref{prop:finite}).
+\emph{Wing limit.} $0\le C(K)\le\rho_\lambda(H_K)\le\E[H_K]/(1-\alpha)\to0$ by Lemma~\ref{lem:rho} and dominated convergence.
+\end{proof}
+
+\begin{corollary}
+There is a measure $\mu_\lambda=C''$ on $(0,\infty)$, of mass at most $1$, with $C(K)=\int(s-K)^+\mu_\lambda(ds)$ (up to discounting): the Breeden--Litzenberger density of the tail-capital surface.
+\end{corollary}
+
+\begin{proposition}[Put--call parity]\label{prop:parity}
+If $\varphi\in\Phi$ implies $\varphi\pm1\in\Phi$, then with $P(K)=\inf_\varphi\rho_\lambda(e^{-rT}(K-S_N)^+-G(\varphi))$,
+\[
+C(K)-P(K)=X_0-e^{-rT}K,
+\]
+the same identity holds between bids, and $C^{\rm bid}(K)-P(K)\le X_0-e^{-rT}K\le C(K)-P^{\rm bid}(K)$.
+\end{proposition}
+\begin{proof}
+$e^{-rT}(K-S_N)^+=H_K-(X_N-X_0)-(X_0-e^{-rT}K)$ and $X_N-X_0=G(1)$. So the put residual under $\varphi-1$ equals the call residual under $\varphi$ minus a constant; cash equivariance and the bijection $\varphi\mapsto\varphi-1$ of $\Phi$ conclude. Bids are never above asks by subadditivity.
+\end{proof}
+
+\section{The implied charge and identification}\label{sec:implied}
+
+Write $C(K;\lambda)$. For each $\varphi$, $\lambda\mapsto\rho_\lambda(X_K(\varphi))$ is affine with slope $\Cap_K(\varphi)\ge0$.
+
+\begin{proposition}[Well-posedness]\label{prop:wellposed}
+$\lambda\mapsto C(K;\lambda)$ is nondecreasing and concave on the set where Assumption~\ref{ass:A} holds, and $C(K;\lambda_2)-C(K;\lambda_1)\ge\Cap^*_K(\lambda_2-\lambda_1)$. If $\Cap^*_K>0$, each quote in the range has a unique implied $\hat\lambda_K$, and $|\hat\lambda_K(c_1)-\hat\lambda_K(c_2)|\le|c_1-c_2|/\Cap^*_K$.
+\end{proposition}
+\begin{proof}
+An infimum of nondecreasing affine functions is nondecreasing and concave. For any $\varphi$, $\rho_{\lambda_2}(X_K(\varphi))=\rho_{\lambda_1}(X_K(\varphi))+(\lambda_2-\lambda_1)\Cap_K(\varphi)\ge C(K;\lambda_1)+(\lambda_2-\lambda_1)\Cap^*_K$; take the infimum. Existence by continuity on the interior; uniqueness and the bound from the inequality.
+\end{proof}
+
+\begin{remark}[Where identification fails]
+(i) In a complete market with continuous hedging, $\Cap^*_K=0$ and $\lambda$ is not identified, as it should be: there is no capital to price. (ii) In the wings, $\Cap^*_K\le\ES(H_K)\to0$, so $1/\Cap^*_K$ blows up. (iii) With discrete hedging under Black--Scholes, $\Cap^*_K/\mathrm{vega}_K$ varies little across strikes, so raising $\lambda$ resembles a parallel shift of $\sigma$: the Jacobian columns $\partial C/\partial\sigma$ and $\partial C/\partial\lambda=\Cap^*_K$ are nearly collinear. Identification is therefore measured (information $I_\lambda=\sum w\,(\Cap^*)^2$ and the weighted correlation of the two columns) and reported, not assumed.
+\end{remark}
+
+\section{The implied pricing measure}\label{sec:dual}
+
+Take $\Omega$ finite with $P(\omega_i)=p_i>0$ (for instance a scenario set), and $\Phi=\{\sum_j a_j\psi_j: a\in\R^m\}$ a linear space with gains $G_j$. Let
+\begin{equation}
+\mathcal Q_\lambda=\Big\{Q:\;1-\lambda\le\frac{dQ}{dP}\le1-\lambda+\frac{\lambda}{1-\alpha},\;\;\E^Q[G_j]=0,\;j=1,\dots,m\Big\}.
+\end{equation}
+
+\begin{proposition}[Dual representation]\label{prop:dual}
+Assumption~\ref{ass:A} holds if and only if $\mathcal Q_\lambda\neq\emptyset$. In that case, for any claim $H$,
+\begin{equation}
+C(H)=\max_{Q\in\mathcal Q_\lambda}\E^Q[H],\qquad C^{\rm bid}(H)=\min_{Q\in\mathcal Q_\lambda}\E^Q[H].
+\end{equation}
+\end{proposition}
+\begin{proof}
+On a finite space $\ES(X)=\max\{\sum_ip_iW_iX_i:0\le W_i\le(1-\alpha)^{-1},\sum_ip_iW_i=1\}$; with $Z=(1-\lambda)+\lambda W$, $\rho_\lambda(X)=\max_{Z\in\mathcal Z_\lambda}\sum_ip_iZ_iX_i$ over the compact polytope $\mathcal Z_\lambda=\{1-\lambda\le Z_i\le1-\lambda+\lambda/(1-\alpha),\ \sum_ip_iZ_i=1\}$. The map $(a,Z)\mapsto\sum_ip_iZ_i(H_i-\sum_ja_jG_{j,i})$ is bilinear, $\mathcal Z_\lambda$ is compact and convex, so Sion's theorem exchanges $\inf_a$ and $\max_Z$. The inner infimum over $a$ is $\E^{Q_Z}[H]$ if $\E^{Q_Z}[G_j]=0$ for all $j$ and $-\infty$ otherwise. The bid follows from $C^{\rm bid}(H)=-C(-H)$; the equivalence with Assumption~\ref{ass:A} is the case $H=0$.
+\end{proof}
+
+\begin{remark}[A test before any hedge]
+$dQ/dP\ge1-\lambda$ gives $\mathrm{TV}(Q,P)\le\lambda$. Conditioning on $S_T$ preserves the band, so with $q$ the market-implied density of $S_T$ and $p$ its density under the declared $P$,
+\begin{equation}
+1-\lambda\le\frac{q(s)}{p(s)}\le1-\lambda+\frac{\lambda}{1-\alpha}\qquad\text{wherever }p(s)>0 .
+\end{equation}
+With $\lambda=0.03$ and $\alpha=0.975$ the band is $[0.97,\,2.17]$. A violation means capital alone does not explain the surface under that $P$.
+\end{remark}
+
+\section{Calibration protocol}\label{sec:protocol}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Forwards, without a pricing model.} From call--put pairs, regress $C-P=D_T(F_T-K)$ to obtain $F_T$ and $D_T$ per maturity. Check the grid for static arbitrage. Use out-of-the-money quotes only.
+\item \textbf{Shape of $P$ from the history of the underlying}, estimated with data available at the grid date (walk-forward): family fixed ex ante (Student-$t$, jumps, filtered historical simulation). The level $\sigma$ is left free.
+\item \textbf{Draws once.} Standardised innovations $\varepsilon^{(m)}_k$ (and jump uniforms) that do not depend on parameters.
+\item \textbf{Paths for a given $\sigma$}, martingale-corrected so that $\E^P[S_T]=F_T$ at each maturity; every maturity is a whole number of steps.
+\item \textbf{For each $\sigma$}: fair values $\E^P[H_{ij}](\sigma)$ by variance HMC, and $\Cap^*_{ij}(\sigma)$ by the ES linear program (fit on a training subset, measured out of sample).
+\item \textbf{Variable projection.} With $\lambda_{T_j}=hT_j$, residuals $r_{ij}(\sigma)=C^{\rm mkt}_{ij}-\E^P[H_{ij}](\sigma)$, regressor $x_{ij}(\sigma)=T_j\Cap^*_{ij}(\sigma)$ and weights $w_{ij}=\mathrm{vega}_{ij}^{-2}$:
+\begin{equation}
+\hat h(\sigma)=\max\Big(0,\frac{\sum w_{ij}r_{ij}x_{ij}}{\sum w_{ij}x_{ij}^2}\Big),\qquad \hat\sigma=\argmin_\sigma\sum w_{ij}\big(r_{ij}(\sigma)-\hat h(\sigma)x_{ij}(\sigma)\big)^2 .
+\end{equation}
+\item \textbf{Identification diagnostics} before any hypothesis is read: $I_h=\sum w\,x^2$ and the weighted correlation of $\partial C/\partial\sigma$ and $x$. Below fixed thresholds, report ``not identified''.
+\item \textbf{Hypotheses.} H1: $\hat\lambda_K$ flat across strikes within a maturity. H2: $\hat h$ in a declared range for a dealer's cost of capital. Prior check: the density band of Section~\ref{sec:dual}.
+\end{enumerate}
+
+\section{Validation on synthetic markets}\label{sec:validation}
+
+Grid: five maturities (1M, 3M, 6M, 1Y, 2Y) and eight out-of-the-money strikes each, $K=F_T\exp(z\cdot0.2\sqrt T)$ with $z\in\{-2,\dots,1.5\}$, rounded to listing steps; $S_0=100$, $r=3\%$, $\Delta t=1/120$, $M=20{,}000$ paths of which $8{,}000$ fit the ES hedge and $12{,}000$ measure $\Cap^*$ out of sample. ES hedge family: $\varphi_k=a_0+\sum_ja_j\,\Delta^{\rm BS}(S_k,T-t_k;K,s_j)$, $s_j\in\{12,20,32\}\%$ (Black--Scholes deltas used only as basis functions). Ten seeds.
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{V1, null.} Market: Black--Scholes, $\sigma=20\%$, so $h=0$. Dynamics: geometric Brownian motion. Criteria fixed before running: median $|\hat\sigma-0.20|<0.05$ vol points, and $\hat h\le0.01$ in at least 8 of 10 seeds.
+\item \textbf{V2, recovery.} Market: Merton fair value ($\sigma=15\%$, intensity $0.5$, jump mean $-12\%$, jump volatility $10\%$) plus $hT\,\Cap^*_{\rm true}$ with $h=0.12$, $\Cap^*_{\rm true}$ from an independent run with $60{,}000$ test paths. Dynamics: Merton with jump shape fixed at truth; $\sigma$ and $h$ fitted. Criteria: median $|\hat h-0.12|<0.02$, IQR of $\hat h<0.03$, median $|\hat\sigma-0.15|<0.10$ vol points. The market is generated by the same functional, so V2 tests the estimator, not the theory.
+\item \textbf{V2b, misspecified $P$} (descriptive). Same market as V2, dynamics geometric Brownian motion.
+\end{itemize}
+
+\input{results_validation.tex}
+
+\section{Open questions}
+\begin{enumerate}[leftmargin=*]
+\item Choice of $P$ and estimation window; a misspecified $P$ is absorbed into $\lambda$ (V2b).
+\item Relation to the anchored programme: here the anchor only selects among ES-optimal hedges; inside the price it can break Theorem~\ref{thm:strike}, because the variance-optimal hedge is not affine in $K$.
+\item Calendar monotonicity in $T$, and convexity of the bid in $K$.
+\item Whether the band of Proposition~\ref{prop:dual} and the bound $\mathrm{TV}(Q,P)\le\lambda$ appear in this form in the good-deal and conic-finance literature [Cochrane--Sa\'a-Requejo; \v{C}ern\'y--Hodges; Madan--Cherny; all unv.].
+\end{enumerate}
+
+\end{document}

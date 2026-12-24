@@ -1,0 +1,52 @@
+\section{What the reading is for}\label{sec:uses}
+The implied charge is conditional on the reference measure of the user, as an implied volatility is conditional on Black--Scholes. It is useful for the same reason: it restates prices in a unit the user already manages, here a cost of capital per year on the Expected Shortfall of the risk the hedge leaves. Five uses follow; (b) and (c) are illustrated on synthetic data (Merton reference measure of Section~\ref{sec:validation}, 10 seeds, medians; \texttt{uses\_demo.py}). The illustrations are descriptive: no hypothesis is tested.
+
+\paragraph{(a) Pricing what is not quoted.} Given a charge $h$ (calibrated on liquid vanillas, or the user's own cost of capital), any claim $H$ with maturity $T$ is priced as $\E^P[H]+hT\,\Capl^*(H)$, with the bid obtained from $-H$. This forward use needs no inversion and is not affected by the identification limits of Section~\ref{sec:validation}.
+
+\paragraph{(b) What a hedge is worth.} $\Capl^*_K$ depends on the hedge set, and $hT$ times its reduction is the value of having that set. Table~\ref{tab:hedge} reports the one-year options under five sets: A no hedge; B a static position in the underlying; C the delta family rebalanced monthly; D the same family rebalanced every step; E the set D plus static positions in two options of the same maturity (the 85 put and the 125 call), entered at fair value, which ignores their own charge and is therefore an upper bound on their value. Over the 40 options of the grid the median capital left, as a share of the unhedged capital, is 60\% (B), 34\% (C), 28\% (D) and 5\% (E). For the one-year 95 put, with fair value 3.85, the charge at $h=0.12$ falls from 3.44 unhedged to 0.75 with dynamic hedging and to 0.33 when the two options are added: at this $h$ access to the two options is worth 0.41 per unit of that put. The capital is zero for the two instruments themselves, as Proposition~\ref{prop:bounds}(iii) requires.
+
+\begin{table}[h]\centering\small
+\caption{Irreducible tail capital of the one-year options by hedge set (medians over 10 seeds), and charge $hT\,\Capl^*$ at $h=0.12$.}\label{tab:hedge}
+\begin{tabular}{lccccccccc}
+\toprule
+ & fair & \multicolumn{5}{c}{$\Capl^*$ by hedge set} & \multicolumn{3}{c}{charge at $h=0.12$}\\
+Option & value & A & B & C & D & E & A & D & E\\
+\midrule
+70 put & 0.22 & 8.03 & 6.20 & 2.56 & 2.12 & 0.63 & 0.96 & 0.25 & 0.08 \\
+75 put & 0.44 & 12.65 & 8.64 & 3.52 & 2.90 & 0.62 & 1.52 & 0.35 & 0.07 \\
+85 put & 1.47 & 21.32 & 12.90 & 5.55 & 4.62 & 0.00 & 2.56 & 0.55 & 0.00 \\
+95 put & 3.85 & 28.66 & 15.81 & 7.28 & 6.22 & 2.78 & 3.44 & 0.75 & 0.33 \\
+105 call & 6.29 & 37.87 & 16.80 & 8.09 & 6.96 & 3.74 & 4.54 & 0.83 & 0.45 \\
+115 call & 2.96 & 31.53 & 15.77 & 7.67 & 6.65 & 2.67 & 3.78 & 0.80 & 0.32 \\
+125 call & 1.22 & 23.58 & 13.16 & 6.50 & 5.85 & 0.00 & 2.83 & 0.70 & 0.00 \\
+140 call & 0.26 & 9.99 & 7.52 & 4.38 & 4.16 & 0.66 & 1.20 & 0.50 & 0.08 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{(c) Sell or not: the return the market pays on tail capital.} With its own reference measure and hedge set, a desk reads each quote as a return per year on the capital the option consumes, $h_K=(C^{\rm mkt}_K-\E^P[H_K])/(T\,\Capl^*_K)$, and compares it with its own cost of capital. Table~\ref{tab:sell} shows two synthetic markets read by the same desk (reference measure and hedge set D as above). In M1 quotes carry a pure charge of $0.12$: the desk reads $h_K$ between 0.108 and 0.123 on all 40 options, flat across strikes. In M2 the market also prices a crash premium (the jump law is the Esscher-corrected one) that the desk's measure does not contain: the desk reads 0.17--0.38 on puts and 0.15--0.26 on calls, highest on short-dated puts near the money. With an own cost of capital of $0.08$, the last column is the expected margin per option sold and hedged, $(h_K-0.08)\,T\,\Capl^*_K$. The spread of $h_K$ across seeds is small (median IQR 0.005).
+
+\begin{table}[h]\centering\small
+\caption{Return on tail capital read by the desk, $h_K$ (medians over 10 seeds), and margin over an own cost of capital of $0.08$ in market M2.}\label{tab:sell}
+\begin{tabular}{lccc@{\qquad}lccc}
+\toprule
+\multicolumn{4}{c}{3 months} & \multicolumn{4}{c}{1 year}\\
+Option & M1 & M2 & margin & Option & M1 & M2 & margin\\
+\midrule
+82.5 put & 0.118 & 0.243 & 0.11 & 70 put & 0.116 & 0.184 & 0.22 \\
+87.5 put & 0.118 & 0.260 & 0.17 & 75 put & 0.118 & 0.187 & 0.31 \\
+90 put & 0.118 & 0.265 & 0.20 & 85 put & 0.121 & 0.193 & 0.52 \\
+95 put & 0.119 & 0.261 & 0.25 & 95 put & 0.121 & 0.191 & 0.69 \\
+100 put & 0.120 & 0.240 & 0.23 & 105 call & 0.121 & 0.183 & 0.72 \\
+105 call & 0.119 & 0.212 & 0.18 & 115 call & 0.121 & 0.174 & 0.63 \\
+112.5 call & 0.119 & 0.179 & 0.08 & 125 call & 0.120 & 0.165 & 0.50 \\
+117.5 call & 0.115 & 0.153 & 0.04 & 140 call & 0.114 & 0.149 & 0.29 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reading is a statement under the desk's measure. A flat $h_K$ above the own cost of capital says that selling and hedging pays for the capital it uses. A pattern in $h_K$, as in M2, says that the market pays more per unit of the desk's capital on some options, either because they are rich or because the desk's measure understates their risk; the number locates the disagreement, and does not say which side is right (Section~\ref{sec:implied}).
+
+\paragraph{(d) A check of the user's risk model.} An implausible charge together with a poor fit (V2b) signals that the reference measure lacks a risk the market prices. Read this way the calibration is an inexpensive test of the desk's model against the surface.
+
+\paragraph{(e) Monitoring.} With the reference measure held fixed, changes of $\hat h$ over time would track the price of unhedgeable tail risk. Whether errors in the measure cancel in such changes is a conjecture, not yet tested.
