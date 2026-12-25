@@ -12,5 +12,6 @@ Documentos de diseño escritos antes de cada corrida (copias de los documentos d
 | remediation-run-c.md | Re-corrida C tras los referees | Corrido: V1 y V2 cumplen |
 | kva-book-design.md | Uso (f): KVA a nivel de cartera | Corrido: descriptivo |
 | objective-surface-design.md | Superficie del funcional J(σ, h) | Corrido: descriptivo |
+| term-structure-test-design.md | Un σ contra un σ por vencimiento | Corrido: el σ único no recupera h; σ por vencimiento sí |
 
 El diseño de la demostración de usos está en el encabezado de `../sim/uses_demo.py`.
