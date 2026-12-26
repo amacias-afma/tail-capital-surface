@@ -1,0 +1,8 @@
+rule,met
+"1 pooling (PF,S1)",True
+2 comparing (PF),True
+2b detects S3 (PF),True
+"PL corrects P (S1,S3,S4)",True
+PL invents no capital (S6),True
+PL robust outside family (S5),False
+4 extension,True
