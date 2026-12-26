@@ -1,0 +1,5 @@
+rule,met
+"1 no false charge (E1, E4, E6 <= 3/20)",True
+"2 detects (E2, E3 >= 16/20)",True
+3 not evaluable (E8 20/20),True
+"4 warning (E2 <= 3, E5 and E7 >= 16)",False
