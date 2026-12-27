@@ -23,6 +23,8 @@ V1, V2, V2b y V2E, con los mercados existentes y las semillas originales (80.000
 
 V1 puede no cumplir: tiene poca información sobre h, y σ_T la reduce más. Si falla, se reporta como falla. No se vuelve al σ único para ese caso ni se relaja el criterio.
 
+**Corrección (26-12, después de correr).** El encabezado de esta sección es inexacto. El criterio original de V2 pedía |σ̂ − 0,15| < 0,10 puntos (`remediation-run-c.md`); aquí se escribió 0,5. Con la tolerancia original, V2 no cumple esa parte en 3 de los 5 plazos (error mediano de hasta 0,23 puntos). Los criterios sobre ĥ y los de V1 sí son los originales. El artículo lo declara.
+
 ## Qué no se vuelve a correr
 G1 y G2 (usan una escala común c sobre GJR, y se conservan con su lectura original, declarada), la comparación de cargos (no ajusta σ) y las Tablas 4 y 5 (usan P fija).
 

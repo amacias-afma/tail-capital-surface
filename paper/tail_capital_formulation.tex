@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{booktabs,enumitem}
+\usepackage{booktabs,enumitem,graphicx}
 \usepackage[hidelinks]{hyperref}
 \usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage{microtype}
 
@@ -19,32 +19,34 @@
 \newcommand{\ES}{\mathrm{ES}_\alpha}
 \newcommand{\Capl}{\mathrm{Cap}}
 \newcommand{\R}{\mathbb{R}}
-\DeclareMathOperator*{\argmin}{arg\,min}
+\input{results_macros.tex}
 
 \title{Pricing unhedgeable tail risk:\\ the implied capital charge in the volatility surface}
 \author{Alvaro Mac\'ias\\ AFMA Ingenier\'ia SpA, Santiago, Chile \and Jorge P. Zubelli\\ Khalifa University, Abu Dhabi, UAE}
-\date{Working draft, 23 December 2026}
+\date{Working draft, 26 December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-How much of the implied volatility surface is the price of risk that a dealer cannot hedge? We read that part as a capital charge. Under a declared martingale-corrected reference measure, an option is priced as the cost of the hedge that minimises a mixture of expected loss and Expected Shortfall ($97.5\%$) of the hedging residual, with weight $\lambda=hT\in[0,1]$: a cost of capital $h$ held over the maturity $T$. The exact price splits into a fair value plus $\lambda$ times the irreducible tail capital, which for a finite-dimensional hedge family vanishes exactly for replicable claims. The pricing rule is a mean--Expected-Shortfall instance of pricing with coherent risk measures and inherits its structure: no static arbitrage in strike for a common hedge family and, on finite scenario sets, a dual over measures within a $\lambda$-band of the reference. Our contribution is the inverse problem: reading $h$ from quotes and establishing when that reading is identified. The estimator combines cross-fitted Hedged Monte Carlo with an Expected Shortfall linear programme. In synthetic markets with a known reference measure it recovers the charge and detects none in a zero-charge benchmark. Pre-registered experiments then map the identification boundary: 10--30 years of history do not pin down the reference measure well enough; the martingale-correction rule alone moves the estimate by a third; and the charge separates from variance-based pricing of unhedgeable risk, but hardly from a standard-deviation charge. The result is a conditional reading for a desk: given its own risk model, what capital charge is the market paying, and what is that reading good for?
+How much of the implied volatility surface is the price of risk that a dealer cannot hedge? An implied volatility assigns the whole price to volatility, but part of it may be the cost of the capital held against the loss the hedge leaves. Under a declared reference measure, we price an option as the cheapest hedge under a mixture of expected loss and Expected Shortfall ($97.5\%$) of the hedging residual, with weight $\lambda=hT$. The price splits into a fair value, which depends on one volatility parameter per maturity, plus the cost $h$ of holding to maturity the tail capital that no hedge removes. The rule belongs to the known theory of pricing with coherent risk measures and admits no static arbitrage in strike. Our contribution is the inverse problem: estimating one charge $h$, common to several underlyings, jointly with their volatilities, and establishing when that reading is identified. A first stage decides whether the quotes can reveal a charge at all. In synthetic markets with known reference measures the charge is recovered, with less dispersion from three underlyings than from any one of them. The same experiments, with criteria fixed in advance, mark the limits. Ten to thirty years of history do not determine the measure well enough. Changing the martingale-correction rule can more than double the estimate. A jump premium missing from the measure is read as charge, and fitting the jumps corrects this only if their shape is right. The charge hardly separates from one based on the standard deviation. The reading is therefore conditional: given a desk's own reference measure, it says what return the quotes pay on tail capital, and it serves to price unquoted options, to value hedges and to compute the capital adjustment of a book without charging the same risk twice.
 \end{abstract}
 
-\paragraph{Status.} Working draft. The theory was revised after three independent reviews. No market data has been used: every numerical result is synthetic, against criteria written before the run. References marked [unv.] have not yet been checked against the full text.
+\paragraph{Status.} Working draft. No market data has been used: every numerical result is synthetic, against criteria written before the run unless the text says otherwise. References marked [unv.] have not yet been checked against the full text. Propositions~\ref{prop:calendar}, \ref{prop:adequacy}, \ref{prop:dual} (beyond finite spaces) and \ref{prop:book}, and Remark~\ref{rem:bid}, were added in this version and await independent review.
 
 \section{Introduction}\label{sec:intro}
 
-In the Black--Scholes world an option is replicated and its price carries no compensation for risk. Real hedges leave a residual: trading is discrete, prices jump, volatility moves. A dealer who sells the option holds capital against that residual, and capital has a cost. This paper asks how much of a quoted surface can be read as that cost.
+An implied volatility is the number that makes the Black--Scholes formula return the quoted price. It assigns the whole price to volatility. But a dealer who cannot hedge perfectly must hold capital against the loss the hedge leaves, and the quote may include the cost of that capital. Part of what is quoted as volatility would then not be volatility. Nor is the rest only volatility: the tails of the underlying also shape the smile, and in our approach they belong to the reference measure.
 
-We price an option as the cheapest hedge under a mixture of the mean and the Expected Shortfall (ES) of the hedging residual. The weight $\lambda=hT$ is a cost of capital $h$ per year held over the maturity. The ES level is the regulatory one, so the charge $hT\times(\text{ES}-\text{mean})$ of the residual reads as regulatory capital against the unhedgeable part, times its cost.
+We propose to read both from the same quotes. Under a declared reference measure, the price of an option is a fair value, which depends on one volatility parameter per maturity, plus the cost $h$ of holding the tail capital of the hedging residual to maturity. One quote cannot separate the two; a grid of strikes can, because volatility and $h$ move prices in different proportions. The volatilities belong to each underlying. The charge belongs to the dealer, so we take it to be common, and estimate it from several underlyings at once.
 
-\emph{What is not new.} That prices compensate intermediaries for unhedgeable risk is established: G\^arleanu, Pedersen and Poteshman (2009) price it through the variance of the unhedgeable part and the demand of end users [unv.]. Pricing with a coherent risk measure, its no-arbitrage properties and its dual belong to the literature on good-deal bounds and conic finance [Cochrane--Sa\'a-Requejo 2000; Jaschke--K\"uchler 2001; \v{C}ern\'y--Hodges 2002; Cherny--Madan 2010; all unv.]. We do not claim the structural results of Sections~\ref{sec:price}--\ref{sec:dual} as new; they are stated and proved because the inverse problem needs them in exactly this form.
+The capital is measured by Expected Shortfall (ES) at the regulatory level. With $\lambda=hT$, the charge $hT\times(\text{ES}-\text{mean})$ of the residual reads as capital against the unhedgeable part, times its cost per year, held over the maturity.
 
-\emph{What we do.} (i) We pose the inverse problem: one number $h$ for a whole surface, with the shape $hT\,\Capl^*_K$ across strikes and maturities fixed by the residual of the best hedge, and no data on dealer positions. (ii) We give an estimator (Section~\ref{sec:algo}) and say when it is identified. (iii) We test it on synthetic markets against pre-registered criteria and report where it fails (Section~\ref{sec:validation}). (iv) We state what the reading is for (Section~\ref{sec:uses}).
+\emph{What is not new.} That prices compensate intermediaries for unhedgeable risk is established: G\^arleanu, Pedersen and Poteshman (2009) price it through the variance of the unhedgeable part and the demand of end users [unv.]. He, Kelly and Manela (2017) estimate prices of intermediary capital risk of similar size across asset classes [unv.]; this makes a common charge plausible, but they measure a premium in returns and not a charge in quotes. Pricing with a coherent risk measure, its no-arbitrage properties and its dual belong to the literature on good-deal bounds and conic finance [Cochrane--Sa\'a-Requejo 2000; Jaschke--K\"uchler 2001; \v{C}ern\'y--Hodges 2002; Cherny--Madan 2010; all unv.]. We do not claim the structural results of Sections~\ref{sec:price}--\ref{sec:dual} as new; they are stated and proved because the inverse problem needs them in exactly this form.
 
-\emph{The reading is conditional.} The implied $h$ depends on the reference measure of the user, as an implied volatility depends on Black--Scholes. With the measure known the charge is recovered. With the measure estimated from 10 to 30 years of history it is not informative, and the rule used to make the measure a martingale moves it by a third. The charge also absorbs any risk premium the measure does not model: under martingale scenarios every excess of a quote over the fair value is payment for unhedgeable risk, and the mean--ES rule is one shape that payment can take. We therefore do not claim to measure ``the market's cost of capital''. The claim is: given a desk's own risk model, the surface implies a return on the tail capital the desk would hold, and that number supports pricing, hedging and selling decisions.
+\emph{What we do.} (i) We pose the inverse problem: one number $h$ for the surfaces of several underlyings, with the shape $hT\,\Capl^*_K$ across strikes and maturities fixed by the residual of the best hedge, and no data on dealer positions. (ii) We give an estimator, preceded by a stage that decides whether the quotes can reveal a charge (Section~\ref{sec:algo}). (iii) We bound the error that a wrong reference measure induces in $h$ (Section~\ref{sec:implied}). (iv) We test the method on synthetic markets against criteria fixed in advance and report where it fails (Section~\ref{sec:validation}). (v) We state what the reading is for, including the capital valuation adjustment of a book (Section~\ref{sec:uses}).
+
+\emph{The reading is conditional.} Every implied quantity is conditional on a measure. The Black--Scholes implied volatility is read under a lognormal measure that the smile itself contradicts, and it is useful because the convention is declared and the price can be recovered from it. The implied charge has the same status: given a declared $P$ and hedge family, $h_K$ and the price determine each other, and a desk that reads and prices under the same $P$ is internally consistent. Two differences matter. The Black--Scholes convention is common to all users, so two desks quote the same volatility; two desks with different $P$ read different charges, and $\hat h$ is not comparable between them unless $P$ is shared. And a single $h$ leaves a misfit, which one volatility per option does not: the reading can be contradicted by the data. The charge also absorbs any risk premium the measure does not contain. We therefore do not claim to measure ``the market's cost of capital''. The claim is: given a desk's own reference measure, the quotes imply a return on the tail capital the desk would hold, and that number supports pricing, hedging and selling decisions. No market data enters this paper, so nothing here says how large that return is in practice.
 
 \section{Setting}\label{sec:setting}
 
@@ -52,61 +54,69 @@ Let $(\Omega,\mathcal F,(\mathcal F_k)_{k=0}^N,P)$ be a filtered probability spa
 
 \paragraph{Hedges.} $\Phi$ is a convex set of predictable processes $\varphi=(\varphi_0,\dots,\varphi_{N-1})$ with $\varphi_k\Delta X_k\in L^1(P)$, containing $0$. The discounted gain $G(\varphi)=\sum_{k<N}\varphi_k\Delta X_k$ is linear in $\varphi$.
 
-\paragraph{Payoff and residual.} For $K\ge0$, $H_K=e^{-rT}(S_N-K)^+$ and the seller's residual is $X_K(\varphi)=H_K-G(\varphi)$. Losses are positive.
+\paragraph{Payoff and residual.} For $K\ge0$, $H_K=e^{-rT}(S_N-K)^+$ and the seller's residual is $L_K(\varphi)=H_K-G(\varphi)$. Losses are positive.
 
-\paragraph{Tail functional.} For $\alpha\in(0,1)$, $\ES(X)=\frac1{1-\alpha}\int_\alpha^1q_u(X)\,du$ with $q_u$ the $u$-quantile, and for $\lambda\in[0,1]$
+\paragraph{Tail functional.} For $\alpha\in(0,1)$, $\ES(Y)=\frac1{1-\alpha}\int_\alpha^1q_u(Y)\,du$ with $q_u$ the $u$-quantile, and for $\lambda\in[0,1]$
 \begin{equation}\label{eq:rho}
-\rho_\lambda(X)=(1-\lambda)\,\E^P[X]+\lambda\,\ES(X)=\E^P[X]+\lambda\big(\ES(X)-\E^P[X]\big).
+\rho_\lambda(Y)=(1-\lambda)\,\E^P[Y]+\lambda\,\ES(Y)=\E^P[Y]+\lambda\big(\ES(Y)-\E^P[Y]\big).
 \end{equation}
 
 \begin{lemma}\label{lem:rho}
-On $L^1(P)$, $\rho_\lambda$ is monotone, cash-equivariant, convex, positively homogeneous, satisfies $\rho_\lambda(X)\ge\E^P[X]$, and is $(1-\alpha)^{-1}$-Lipschitz in $L^1$.
+On $L^1(P)$, $\rho_\lambda$ is monotone, cash-equivariant, convex, positively homogeneous, satisfies $\rho_\lambda(Y)\ge\E^P[Y]$, and is $(1-\alpha)^{-1}$-Lipschitz in $L^1$.
 \end{lemma}
 \begin{proof}
-$\E^P$ and $\ES$ are coherent [Acerbi--Tasche 2002, unv.]; a combination with nonnegative weights keeps the four properties, and $\lambda\le1$ keeps the weight on $\E^P$ nonnegative. $\ES\ge\E^P$ gives the bound. Finally $|\ES(X)-\ES(Y)|\le\E|X-Y|/(1-\alpha)$.
+$\E^P$ and $\ES$ are coherent [Acerbi--Tasche 2002, unv.]; a convex combination keeps the four properties, and $0\le\lambda\le1$ makes \eqref{eq:rho} a convex combination. $\ES\ge\E^P$ gives the bound. Finally $|\ES(Y)-\ES(Y')|\le\E^P|Y-Y'|/(1-\alpha)$. Hence $\rho_\lambda$ is Lipschitz with constant $(1-\lambda)+\lambda/(1-\alpha)\le1/(1-\alpha)$.
 \end{proof}
 
-\paragraph{Reading of $\lambda$.} $\ES(X)-\E^P[X]$ is the capital held against the residual beyond its expected cost; held over $[0,T]$ at a required excess return $h$ per year it costs $hT$ per unit. We set $\lambda=hT$. All results need $\lambda\in[0,1]$: for $\lambda>1$, $\rho_\lambda$ is not monotone and static arbitrage appears. Calibration imposes $0\le h\le1/T_{\max}$.
+\paragraph{Reading of $\lambda$.} $\ES(Y)-\E^P[Y]$ is the capital held against the residual beyond its expected cost; held over $[0,T]$ at a required excess return $h$ per year it costs $hT$ per unit. We set $\lambda=hT$. All results need $\lambda\in[0,1]$: for $\lambda>1$, $\rho_\lambda$ is not monotone and static arbitrage appears. Calibration imposes $0\le h\le1/T_{\max}$.
 
 \section{The tail-capital price}\label{sec:price}
 
 \begin{definition}\label{def:price}
-The tail-capital ask price of the call with strike $K$ is $C(K)=\inf_{\varphi\in\Phi}\rho_\lambda\big(X_K(\varphi)\big)$.
+The tail-capital ask price of the call with strike $K$ is $C(K)=\inf_{\varphi\in\Phi}\rho_\lambda\big(L_K(\varphi)\big)$.
 \end{definition}
+
+By cash equivariance, $C(K)=\inf\{c:\rho_\lambda(L_K(\varphi)-c)\le0\text{ for some }\varphi\in\Phi\}$: the least cash at time $0$ that, with a suitable hedge, makes the seller's position acceptable.
 
 \begin{assumption}[No acceptable free lunch]\label{ass:A}
 $\rho_\lambda(-G(\varphi))\ge0$ for every $\varphi\in\Phi$.
 \end{assumption}
 
 \begin{remark}
-If $\Phi$ is a cone and $\rho_\lambda(-G(\varphi_0))<0$ for some $\varphi_0$, then $\rho_\lambda(H_K-tG(\varphi_0))\to-\infty$ as $t\to\infty$ and $C\equiv-\infty$. With a positive drift and small $\lambda$ the assumption fails (a long position has negative $\rho_\lambda$): for an equity premium of $6\%$, volatility $20\%$ and $h=12\%$ it fails for maturities below about one year. Martingale scenarios (Section~\ref{sec:decomp}) make it hold for every $\lambda$.
+If $\Phi$ is a cone and $\rho_\lambda(-G(\varphi_0))<0$ for some $\varphi_0$, then $\rho_\lambda(H_K-tG(\varphi_0))\to-\infty$ as $t\to\infty$ and $C\equiv-\infty$. With a positive drift and small $\lambda$ the assumption fails (a long position has negative $\rho_\lambda$): under Black--Scholes with an equity premium of $6\%$, volatility $20\%$ and $h=12\%$, a static long position already violates it for maturities below about \Ostatic{} years. Martingale scenarios (Section~\ref{sec:decomp}) make it hold for every $\lambda$. Indeed, if $\E^P[G(\varphi)]=0$, Lemma~\ref{lem:rho} gives $\rho_\lambda(-G(\varphi))\ge\E^P[-G(\varphi)]=0$.
 \end{remark}
 
 \begin{proposition}[Finiteness]\label{prop:finite}
 Under Assumption~\ref{ass:A}, $0\le-\rho_\lambda(-H_K)\le C(K)\le\rho_\lambda(H_K)<\infty$.
 \end{proposition}
 \begin{proof}
-The upper bound is $\varphi=0$. Since $-G(\varphi)=X_K(\varphi)+(-H_K)$, subadditivity and Assumption~\ref{ass:A} give $\rho_\lambda(X_K(\varphi))\ge-\rho_\lambda(-H_K)$, and $-H_K\le0$ gives $\rho_\lambda(-H_K)\le0$.
+The upper bound is $\varphi=0$, and it is finite because $0\le H_K\le e^{-rT}S_N\in L^1(P)$ and, by Lemma~\ref{lem:rho}, $\rho_\lambda(H_K)\le\E^P[H_K]/(1-\alpha)$. Convexity and positive homogeneity give subadditivity. Since $-G(\varphi)=L_K(\varphi)+(-H_K)$, Assumption~\ref{ass:A} yields $0\le\rho_\lambda(-G(\varphi))\le\rho_\lambda(L_K(\varphi))+\rho_\lambda(-H_K)$ for every $\varphi\in\Phi$; take the infimum over $\varphi$. Finally $-H_K\le0$ and monotonicity give $\rho_\lambda(-H_K)\le\rho_\lambda(0)=0$.
 \end{proof}
 
+The bounds are the unhedged bid, $-\rho_\lambda(-H_K)$, and the unhedged ask, $\rho_\lambda(H_K)$.
+
 \section{Decomposition under martingale scenarios}\label{sec:decomp}
+
+We say that the scenarios are \emph{martingale scenarios} if $X$ is a $P$-martingale. Since $\varphi_k$ is $\mathcal F_k$-measurable and $\varphi_k\Delta X_k\in L^1(P)$, then $\E^P[\varphi_k\Delta X_k]=0$ for every $k$, and hence $\E^P[G(\varphi)]=0$ for every $\varphi\in\Phi$.
 
 \begin{proposition}[Fair value plus capital]\label{prop:decomp}
 Suppose $\E^P[G(\varphi)]=0$ for every $\varphi\in\Phi$. Define
 \begin{equation}
-\Capl_K(\varphi)=\ES\big(X_K(\varphi)\big)-\E^P\big[X_K(\varphi)\big],\qquad\Capl^*_K=\inf_{\varphi\in\Phi}\Capl_K(\varphi).
+\Capl_K(\varphi)=\ES\big(L_K(\varphi)\big)-\E^P\big[L_K(\varphi)\big],\qquad\Capl^*_K=\inf_{\varphi\in\Phi}\Capl_K(\varphi).
 \end{equation}
 Then for every $\lambda\in[0,1]$, $C(K)=\E^P[H_K]+\lambda\,\Capl^*_K$, and for $\lambda>0$ the optimal hedges are the minimisers of $\Capl_K$, which do not depend on $\lambda$.
 \end{proposition}
 \begin{proof}
-$\E^P[X_K(\varphi)]=\E^P[H_K]$ for every $\varphi$, so by \eqref{eq:rho} $\rho_\lambda(X_K(\varphi))=\E^P[H_K]+\lambda\,\Capl_K(\varphi)$. Take the infimum.
+$\E^P[L_K(\varphi)]=\E^P[H_K]$ for every $\varphi$, so by \eqref{eq:rho} $\rho_\lambda(L_K(\varphi))=\E^P[H_K]+\lambda\,\Capl_K(\varphi)$. Take the infimum.
 \end{proof}
+
+With $\lambda=hT$ the price is affine in $h$, $C(K)=\E^P[H_K]+hT\,\Capl^*_K$, and neither the fair value nor the capital depends on $h$: for a given $P$ and hedge family both are computed once, and $h$ is then read from the quote.
 
 \begin{lemma}[Strict positivity]\label{lem:strict}
 If $Y\in L^1(P)$, $\E^P[Y]=0$ and $\ES(Y)=0$, then $Y=0$ a.s.
 \end{lemma}
 \begin{proof}
-$u\mapsto q_u(Y)$ is nondecreasing with $\int_0^1q_u\,du=0$. If $\int_\alpha^1q_u\,du=0$ then $\int_0^\alpha q_u\,du=0$. By monotonicity the average over $(0,\alpha)$ is at most $q_\alpha$ and the average over $(\alpha,1)$ at least $q_\alpha$; both vanish, so $q_\alpha=0$ and $q_u=0$ for a.e.\ $u$.
+$u\mapsto q_u(Y)$ is nondecreasing with $\int_0^1q_u\,du=0$. If $\int_\alpha^1q_u\,du=0$ then $\int_0^\alpha q_u\,du=0$. By monotonicity the average over $(0,\alpha)$ is at most $q_\alpha$ and the average over $(\alpha,1)$ at least $q_\alpha$; both vanish, so $q_\alpha=0$. Hence $q_u\le0$ on $(0,\alpha)$ and $q_u\ge0$ on $(\alpha,1)$, each with zero integral, so $q_u=0$ for a.e.\ $u$.
 \end{proof}
 
 \begin{proposition}[Bounds, existence, and when the capital vanishes]\label{prop:bounds}
@@ -118,11 +128,11 @@ Under the hypotheses of Proposition~\ref{prop:decomp}:
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-(i) $\ES\ge\E$ and $\varphi=0$. (ii) Let $V$ be a complement of $\{a:G(a)=0\text{ a.s.}\}$. On the unit sphere of $V$, $a\mapsto\ES(-G(a))$ is continuous and, by Lemma~\ref{lem:strict}, strictly positive, hence at least some $c>0$. Subadditivity gives $\ES(H_K-G(a))\ge c\|a\|-\ES(-H_K)$: $\Capl_K$ is coercive and continuous on $V$. (iii) Apply Lemma~\ref{lem:strict} to $X_K(\varphi)-\E[X_K(\varphi)]$.
+(i) $\ES\ge\E^P$ and $\varphi=0$. (ii) Let $N=\{a:G(a)=0\text{ a.s.}\}$ and let $V$ be a complement of $N$; $\Capl_K$ is unchanged by adding elements of $N$, so it suffices to minimise over $V$. On the unit sphere of $V$, $a\mapsto\ES(-G(a))$ is continuous by Lemma~\ref{lem:rho} and, since $\E^P[-G(a)]=0$ and $G(a)\neq0$, strictly positive by Lemma~\ref{lem:strict}; hence it is at least some $c>0$. Subadditivity gives $\ES(H_K-G(a))\ge c\|a\|-\ES(-H_K)$, so $\Capl_K$ is continuous and coercive on $V$ and attains its minimum. (iii) If $L_K(\varphi)$ is a.s.\ constant, then $\Capl_K(\varphi)=0$, and $\Capl^*_K=0$ because $\Capl_K\ge0$. Conversely, if $\Capl_K(\varphi)=0$ at a minimiser $\varphi$, Lemma~\ref{lem:strict} applied to $L_K(\varphi)-\E^P[L_K(\varphi)]$ shows that $L_K(\varphi)$ is constant. The constant is $\E^P[H_K]$, so $H_K=\E^P[H_K]+G(\varphi)$: the claim is replicated.
 \end{proof}
 
 \begin{remark}
-(a) The fair value can be estimated with any predictable hedge as a control variate; the capital is one linear programme [Rockafellar--Uryasev 2000, unv.], solved once, independently of $\lambda$; then $\hat\lambda_K=(C^{\rm mkt}_K-\E^P[H_K])/\Capl^*_K$. (b) If $1\in\Phi$ then $\Capl^*_0=0$, and $\Capl^*_K\le\ES(H_K)\to0$ as $K\to\infty$: the charge lives in the middle of the strike range. (c) A Monte Carlo sample satisfies the martingale hypothesis only approximately; the proposition is a statement about the population, and consistency of the numerical estimator is open (Section~\ref{sec:open}).
+(a) The fair value can be estimated with any predictable hedge as a control variate; the capital is one linear programme [Rockafellar--Uryasev 2000, unv.], solved once, independently of $\lambda$; then $\hat\lambda_K=(C^{\rm mkt}_K-\E^P[H_K])/\Capl^*_K$. (b) If $1\in\Phi$ then $\Capl^*_0=0$ (for $K=0$, $H_0=X_N=X_0+G(1)$ is replicated by holding the underlying), and $\Capl^*_K\le\ES(H_K)\to0$ as $K\to\infty$: the charge lives in the middle of the strike range. (c) A Monte Carlo sample satisfies the martingale hypothesis only approximately; the proposition is a statement about the population, and consistency of the numerical estimator is open (Section~\ref{sec:open}).
 \end{remark}
 
 \section{Static no-arbitrage}\label{sec:noarb}
@@ -131,18 +141,31 @@ Under the hypotheses of Proposition~\ref{prop:decomp}:
 Let $\lambda\in[0,1]$, let $\Phi$ not depend on $K$, and let Assumption~\ref{ass:A} hold. Then $K\mapsto C(K)$ is nonincreasing, convex, satisfies $C(K_1)-C(K_2)\le e^{-rT}(K_2-K_1)$ for $K_1\le K_2$, and $C(K)\to0$ as $K\to\infty$. No vertical spread or butterfly built from $C(\cdot)$ is an arbitrage.
 \end{theorem}
 \begin{proof}
-\emph{Monotonicity and slope} follow from $H_{K_2}\le H_{K_1}\le H_{K_2}+e^{-rT}(K_2-K_1)$, monotonicity and cash equivariance. \emph{Convexity.} With $K_\theta=\theta K_1+(1-\theta)K_2$ and $\varphi_\theta=\theta\varphi_1+(1-\theta)\varphi_2\in\Phi$, convexity of $x\mapsto(s-x)^+$ and linearity of $G$ give $X_{K_\theta}(\varphi_\theta)\le\theta X_{K_1}(\varphi_1)+(1-\theta)X_{K_2}(\varphi_2)$ a.s.; apply monotonicity and convexity of $\rho_\lambda$ and take infima. \emph{Wing.} $0\le C(K)\le\E[H_K]/(1-\alpha)\to0$.
+By Proposition~\ref{prop:finite}, $C(K)$ is finite for every $K$. \emph{Monotonicity and slope} follow from $H_{K_2}\le H_{K_1}\le H_{K_2}+e^{-rT}(K_2-K_1)$, monotonicity and cash equivariance, applied to the residuals under the same $\varphi$, followed by the infimum over $\varphi\in\Phi$. \emph{Convexity.} With $K_\theta=\theta K_1+(1-\theta)K_2$ and $\varphi_\theta=\theta\varphi_1+(1-\theta)\varphi_2\in\Phi$, convexity of $x\mapsto(s-x)^+$ and linearity of $G$ give $L_{K_\theta}(\varphi_\theta)\le\theta L_{K_1}(\varphi_1)+(1-\theta)L_{K_2}(\varphi_2)$ a.s.; apply monotonicity and convexity of $\rho_\lambda$ and take infima. \emph{Wing.} $0\le C(K)\le\E^P[H_K]/(1-\alpha)\to0$ by Proposition~\ref{prop:finite}, Lemma~\ref{lem:rho} and dominated convergence ($0\le H_K\le e^{-rT}S_N$).
 \end{proof}
 
 \begin{remark}[Scope]
-The theorem concerns exact prices over a strike-independent family. The implementation uses such a family per maturity (Section~\ref{sec:algo}), but capital is measured out of sample, so static arbitrage of each computed surface is checked numerically. Calendar consistency in $T$ is not proved.
+The theorem concerns exact prices over a strike-independent family. The implementation uses such a family per maturity (Section~\ref{sec:algo}), but capital is measured out of sample, so static arbitrage of each computed surface is checked numerically. The proof of convexity compares the optimal hedge at $K_\theta$ with a mixture of hedges; a hedge fitted on the training paths need not be optimal on the test paths, so the comparison can fail by estimation error. Calendar consistency holds for nested hedge families (Proposition~\ref{prop:calendar}); the families used in Section~\ref{sec:algo} depend on the maturity and are not nested, so it is not guaranteed there.
 \end{remark}
 
 \begin{proposition}[Put--call parity]\label{prop:parity}
-If $\varphi\in\Phi$ implies $\varphi\pm1\in\Phi$, then with $P(K)=\inf_\varphi\rho_\lambda(e^{-rT}(K-S_N)^+-G(\varphi))$, $C(K)-P(K)=X_0-e^{-rT}K$.
+If $\varphi\in\Phi$ implies $\varphi\pm1\in\Phi$, then $C(K)-C^{\rm put}(K)=X_0-e^{-rT}K$, where $C^{\rm put}(K)$ is the infimum over $\varphi\in\Phi$ of $\rho_\lambda(e^{-rT}(K-S_N)^+-G(\varphi))$.
 \end{proposition}
 \begin{proof}
 $e^{-rT}(K-S_N)^+=H_K-G(1)-(X_0-e^{-rT}K)$: the put residual under $\varphi-1$ is the call residual under $\varphi$ minus a constant.
+\end{proof}
+
+Under martingale scenarios the call and the put of the same strike therefore carry the same tail capital, and calibration can use out-of-the-money options only. The statement links two ask prices (and, likewise, two bid prices), not an ask with a bid.
+
+Under the hypothesis of Proposition~\ref{prop:parity} and Assumption~\ref{ass:A}, $C(0)=X_0$, because $H_0=X_0+G(1)$ and $\inf_{\varphi\in\Phi}\rho_\lambda(-G(\varphi))=0$. With Theorem~\ref{thm:strike} this gives $\max(X_0-e^{-rT}K,0)\le C(K)\le X_0$, so the strike curve is free of static arbitrage, including against the underlying.
+
+\begin{proposition}[Calendar consistency]\label{prop:calendar}
+Let $X$ be a $P$-martingale, $T_1<T_2$ grid dates and $h\ge0$ with $hT_2\le1$, and let every $\varphi\in\Phi_{T_2}$, restricted to the dates before $T_1$, belong to $\Phi_{T_1}$. If $e^{-rT_1}K_1=e^{-rT_2}K_2$, then $C(K_1,T_1)\le C(K_2,T_2)$.
+\end{proposition}
+\begin{proof}
+Let $k$ be the common discounted strike, $\varphi\in\Phi_{T_2}$, $\varphi'$ its restriction, $\mathcal G$ the information at $T_1$ and $\lambda_i=hT_i$. By Jensen, $\E^P[(X_{T_2}-k)^+\mid\mathcal G]\ge(X_{T_1}-k)^+$, and the gains after $T_1$ have zero conditional mean; hence $\E^P[L_{K_2}(\varphi)\mid\mathcal G]\ge L_{K_1}(\varphi')$. Next, $\ES(\E^P[Y\mid\mathcal G])\le\ES(Y)$: write $\ES(Y)=\max_W\E^P[WY]$ over $0\le W\le(1-\alpha)^{-1}$ with $\E^P[W]=1$, and note that $\E^P[W\,\E^P[Y\mid\mathcal G]]=\E^P[\E^P[W\mid\mathcal G]\,Y]$ with $\E^P[W\mid\mathcal G]$ admissible. The same holds for $\rho_\lambda$, which is nondecreasing in $\lambda$. Hence
+\[\rho_{\lambda_2}(L_{K_2}(\varphi))\ge\rho_{\lambda_1}(L_{K_2}(\varphi))\ge\rho_{\lambda_1}\big(\E^P[L_{K_2}(\varphi)\mid\mathcal G]\big)\ge\rho_{\lambda_1}(L_{K_1}(\varphi'))\ge C(K_1,T_1).\]
+Take the infimum over $\varphi$.
 \end{proof}
 
 \section{The implied charge and identification}\label{sec:implied}
@@ -151,64 +174,106 @@ $e^{-rT}(K-S_N)^+=H_K-G(1)-(X_0-e^{-rT}K)$: the put residual under $\varphi-1$ i
 $\lambda\mapsto C(K;\lambda)$ is nondecreasing, concave and continuous on $\Lambda=\{\lambda\in[0,1]:\text{Assumption~\ref{ass:A} holds}\}$, an interval, and $C(K;\lambda_2)-C(K;\lambda_1)\ge\Capl^*_K(\lambda_2-\lambda_1)$. If $\Capl^*_K>0$, each quote in the range has a unique implied $\hat\lambda_K$, with $|\hat\lambda_K(c_1)-\hat\lambda_K(c_2)|\le|c_1-c_2|/\Capl^*_K$.
 \end{proposition}
 \begin{proof}
-An infimum of nondecreasing affine functions of $\lambda$ with slopes $\Capl_K(\varphi)\ge\Capl^*_K$.
+For fixed $\varphi$, $\rho_\lambda(L_K(\varphi))=\E^P[L_K(\varphi)]+\lambda\,\Capl_K(\varphi)$ is affine in $\lambda$ with slope $\Capl_K(\varphi)\ge\Capl^*_K\ge0$. The infimum over $\varphi$ is therefore nondecreasing and concave, and for $\lambda_1<\lambda_2$, $\rho_{\lambda_2}(L_K(\varphi))\ge C(K;\lambda_1)+(\lambda_2-\lambda_1)\Capl^*_K$ for every $\varphi$, which gives the growth bound. Since $\rho_\lambda(-G(\varphi))$ is nondecreasing and continuous in $\lambda$, $\Lambda$ is either empty or of the form $[\lambda_0,1]$. On $\Lambda$ the price is finite by Proposition~\ref{prop:finite}; a finite concave function is continuous in the interior, and at the end points concavity and the upper semicontinuity of an infimum of affine functions give continuity. The last claim is the growth bound read for the inverse.
 \end{proof}
 
-\begin{remark}[Where identification fails]
-(i) In a complete market $\Capl^*_K=0$ (Proposition~\ref{prop:bounds}) and $\lambda$ is not identified: there is no capital to price. (ii) In the wings $\Capl^*_K\to0$. (iii) Under Black--Scholes with discrete hedging $\Capl^*_K/\mathrm{vega}_K$ varies little across strikes, so $\lambda$ resembles a shift of $\sigma$. Identification is therefore measured (information $I_h$ and the weighted correlation of the $\sigma$ and $h$ Jacobian columns) and reported.
+Proposition~\ref{prop:wellposed} holds the reference measure fixed. It does not give joint uniqueness of the volatilities and $h$, which is assessed numerically (Remark~\ref{rem:fails}). In terms of the charge, a quote error $\epsilon$ moves $\hat h_K$ by at most $\epsilon/(T\,\Capl^*_K)$.
+
+\begin{remark}[Where identification fails]\label{rem:fails}
+(i) In a complete market $\Capl^*_K=0$ (Proposition~\ref{prop:bounds}) and $\lambda$ is not identified: there is no capital to price. (ii) In the wings $\Capl^*_K\to0$. (iii) Under Black--Scholes with discrete hedging $\Capl^*_K/\mathrm{vega}_K$ varies little across strikes, so $\lambda$ resembles a shift of $\sigma$. Identification is therefore measured and reported: the information on $h$ that is left once the volatilities are fitted (Section~\ref{sec:algo}).
 \end{remark}
 
 \begin{remark}[What the implied charge is]
-Under martingale scenarios $C^{\rm mkt}_K-\E^P[H_K]$ is payment for risk the hedge leaves, whatever its origin. The implied $h$ therefore equals the cost of capital plus any premium the reference measure does not model, plus the error of that measure. The functional adds a testable shape: one $h$ for the surface, linear in $T$, proportional to $\Capl^*_K$ across strikes. Reading $h$ as a dealer's cost of capital is an interpretation of that shape, not an identification.
+Under martingale scenarios $C^{\rm mkt}_K-\E^P[H_K]$ is payment for risk the hedge leaves, whatever its origin. Suppose quotes are generated under a measure $P_0$ with charge $h_0$ and an additional premium $\pi_K$, both measures being martingale measures. Read under $P$,
+\[\hat h_K=h_0\frac{\Capl^*_K(P_0)}{\Capl^*_K(P)}+\frac{\pi_K+\E^{P_0}[H_K]-\E^P[H_K]}{T\,\Capl^*_K(P)}.\]
+The implied charge therefore mixes the cost of capital with any premium the reference measure does not contain and with the error of that measure, in the fair value and in the capital. The functional adds a testable shape: one $h$ for all quotes, linear in $T$, proportional to $\Capl^*_K$ across strikes. Reading $h$ as a dealer's cost of capital is an interpretation of that shape, not an identification.
 \end{remark}
 
-\section{The dual on finite scenario sets}\label{sec:dual}
+\paragraph{When is the reference measure good enough?} Let quotes $C_i=\E^{P_0}[H_i]+h_0T_i\Capl^*_i(P_0)$, $i=1,\dots,n$, come from a measure $P_0$ with charge $h_0\in[0,1/T_{\max}]$ and no other premium, and be read under $P$; both are martingale measures. With weights $w_i>0$ write $\|v\|^2=\sum_iw_iv_i^2$ and $x_i=T_i\Capl^*_i(P)$. Define the error in the fair value and the relative error in the capital,
+\[\varepsilon=n^{-1/2}\big\|\E^{P_0}[H]-\E^P[H]\big\|,\qquad\eta=\big\|T\big(\Capl^*(P_0)-\Capl^*(P)\big)\big\|/\|x\|.\]
+With $w_i=\mathrm{vega}_i^{-2}$, $\varepsilon$ is in units of volatility. The volatilities are fitted together with $h$; in the problem linearised in them they enter through the columns of a matrix, and $x_\perp$ denotes the residual of the weighted projection of $x$ on the span of those columns.
 
-Take $\Omega$ finite with $P(\omega_i)=p_i>0$, $\lambda\in[0,1]$, $\Phi$ linear with gains $G_1,\dots,G_m$, and
-\begin{equation}
-\mathcal Q_\lambda=\Big\{Q:\;1-\lambda\le\frac{dQ}{dP}\le1-\lambda+\frac{\lambda}{1-\alpha},\;\;\E^Q[G_j]=0,\;j=1,\dots,m\Big\}.
+\begin{proposition}[Adequacy of the reference measure]\label{prop:adequacy}
+Suppose $x_\perp\ne0$. In the problem linearised in the volatilities, the least-squares estimate restricted to $0\le h\le1/T_{\max}$ satisfies
+\begin{equation}\label{eq:adequacy}
+|\hat h-h_0|\le\frac{h_0\,\eta\,\|x\|+\varepsilon\sqrt n}{\|x_\perp\|}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $d_i=h_0T_i(\Capl^*_i(P_0)-\Capl^*_i(P))+\E^{P_0}[H_i]-\E^P[H_i]$, so that the excess of the quote over the fair value is $h_0x_i+d_i$. After projecting out the volatility columns, the unrestricted estimate is $h_0+\langle x_\perp,d\rangle/\|x_\perp\|^2$. The Cauchy--Schwarz and triangle inequalities give the bound. The projection onto an interval that contains $h_0$ does not increase the distance to $h_0$.
+\end{proof}
+
+For a tolerance $\delta$ we call $P$ \emph{$\delta$-adequate} if the right-hand side of \eqref{eq:adequacy} is at most $\delta$. All its terms except $\varepsilon$ and $\eta$ are computed by the algorithm. The error of a capital charge computed under $P$ is of order $\eta$ and does not involve $\varepsilon$: the uses that need only the capital are less exposed to the measure than the level of $\hat h$.
+
+\begin{remark}[What quotes can say about $P$]\label{rem:quotesP}
+If quotes are ask prices of the form of Definition~\ref{def:price} with $0\le h\le1/T_{\max}$, then $C^{\rm mkt}_K-(T/T_{\max})\,\Capl^*_K(P)\le\E^P[H_K]\le C^{\rm mkt}_K$ for every option; a measure that violates this is discarded. The condition is not sufficient. A measure flexible enough to reproduce the quotes gives $\E^P[H_K]=C^{\rm mkt}_K$ and hence $\hat h=0$ with a perfect fit. Evidence that $P$ is good must therefore come from outside those prices, from history and out-of-sample tests of the tail. In practice one reports the range of $\hat h$ over a set of measures that pass both tests, fixed in advance; the range contains the true value only if the set contains $P_0$.
+\end{remark}
+
+\section{The dual}\label{sec:dual}
+
+Let $\Phi$ be linear and $\lambda\in[0,1]$. For a claim $H\in L^1(P)$ write $C(H)=\inf_{\varphi\in\Phi}\rho_\lambda(H-G(\varphi))$ and $C^{\rm bid}(H)=-C(-H)$, and let
+\begin{equation}\label{eq:band}
+\mathcal Q_\lambda=\Big\{Q\ll P:\;1-\lambda\le\frac{dQ}{dP}\le1-\lambda+\frac{\lambda}{1-\alpha},\;\;\E^Q[G(\varphi)]=0\text{ for every }\varphi\in\Phi\Big\}.
 \end{equation}
 
 \begin{proposition}[Dual representation]\label{prop:dual}
-Assumption~\ref{ass:A} holds if and only if $\mathcal Q_\lambda\ne\emptyset$, and then $C(H)=\max_{Q\in\mathcal Q_\lambda}\E^Q[H]$ and $C^{\rm bid}(H)=\min_{Q\in\mathcal Q_\lambda}\E^Q[H]$ for any claim $H$.
+Assumption~\ref{ass:A} holds if and only if $\mathcal Q_\lambda\ne\emptyset$, and then $C(H)=\max_{Q\in\mathcal Q_\lambda}\E^Q[H]$ and $C^{\rm bid}(H)=\min_{Q\in\mathcal Q_\lambda}\E^Q[H]$ for every $H\in L^1(P)$.
 \end{proposition}
 \begin{proof}
-On a finite space $\ES(X)=\max\{\sum_ip_iW_iX_i:0\le W_i\le(1-\alpha)^{-1},\sum_ip_iW_i=1\}$; with $Z=(1-\lambda)+\lambda W$, $\rho_\lambda(X)=\max_Z\sum_ip_iZ_iX_i$ over a compact polytope. The map $(a,Z)\mapsto\sum_ip_iZ_i(H_i-\sum_ja_jG_{j,i})$ is bilinear, so the infimum over $a$ and the maximum over $Z$ can be exchanged (minimax theorem); the inner infimum is $\E^{Q_Z}[H]$ if $Q_Z$ prices every $G_j$ at zero and $-\infty$ otherwise.
+For $Y\in L^1(P)$, $\ES(Y)=\max\{\E^P[WY]:0\le W\le(1-\alpha)^{-1},\,\E^P[W]=1\}$; with $Z=(1-\lambda)+\lambda W$, $\rho_\lambda(Y)=\max_{Z\in D}\E^P[ZY]$, where $D$ is the set of $Z\in L^\infty(P)$ with $\E^P[Z]=1$ within the band of \eqref{eq:band}. $D$ is convex and weak$^*$ compact. Since $H$ and $G(\varphi)$ are in $L^1(P)$, the map $(\varphi,Z)\mapsto\E^P[Z(H-G(\varphi))]$ is affine in $\varphi$, and affine and weak$^*$ continuous in $Z$. The minimax theorem of Kneser and Fan [Kneser 1952; Fan 1953; unv.] needs compactness only for $D$ and no topology on $\Phi$, so the infimum over $\varphi$ and the maximum over $Z$ can be exchanged. For fixed $Z$, linearity of $\Phi$ makes the inner infimum $-\infty$ unless $\E^P[ZG(\varphi)]=0$ for every $\varphi$, in which case it equals $\E^P[ZH]$. Taking $H=0$, $\inf_\varphi\rho_\lambda(-G(\varphi))$ equals $0$ if $\mathcal Q_\lambda\neq\emptyset$ and $-\infty$ otherwise, which is the equivalence with Assumption~\ref{ass:A}. The bid follows by applying the result to $-H$.
 \end{proof}
 
+On a finite space the exchange is linear programming duality. We expect the general statement to be known in the good-deal literature and do not claim it as new.
+
 \begin{remark}
-Each $Q\in\mathcal Q_\lambda$ has $\mathrm{TV}(Q,P)\le\lambda$. The maximiser changes with the strike, so the band constrains each quote, $C^{\rm mkt}(K)\le\max_{Q\in\mathcal Q_\lambda}\E^Q[H_K]$ (a linear programme per option), but it does not bound the Breeden--Litzenberger density of the surface pointwise. An earlier draft stated such a pointwise band; it is withdrawn. The dual on general probability spaces is open.
+Each $Q\in\mathcal Q_\lambda$ has $\mathrm{TV}(Q,P)\le\alpha\lambda$, since $dQ/dP-1=\lambda(W-1)$ with $0\le W\le(1-\alpha)^{-1}$ and $\E^P[W]=1$. The maximiser changes with the strike, so the band constrains each quote, $C^{\rm mkt}(K)\le\max_{Q\in\mathcal Q_\lambda}\E^Q[H_K]$ (a linear programme per option), but it does not bound the Breeden--Litzenberger density of the surface pointwise.
+\end{remark}
+
+\begin{remark}[The bid curve]\label{rem:bid}
+$K\mapsto C^{\rm bid}(H_K)$ need not be convex. Let $r=0$, $X_0=100$, $\alpha=0.8$, $\lambda=0.5$; let $X_1$ be $90$, $100$ or $110$ with probability $1/3$ each, and let the second step be $\pm15$, $\pm15$ and $\pm10$ respectively, with equal probabilities; the hedge is chosen at both dates. Each second step has two outcomes, so every call is replicated from $X_1$ on, with node values $(0,5,\frac{15}2)$ for $K=105$, $(0,\frac52,5)$ for $K=110$ and $(0,0,\frac52)$ for $K=115$. The values for $K=110$ are affine in $X_1$: that call is replicated and its bid is its fair value, $5/2$. For the others Proposition~\ref{prop:dual} applies: the hedges force $Q(X_1=90)=Q(X_1=110)=q$, the band gives $\frac16\le q\le\frac5{12}$, and the least values of $5-\frac52q$ and $\frac52q$ are $95/24$ and $5/12$. The butterfly of bids is $95/24-5+5/12=-5/8$. This is not an arbitrage: a butterfly buys the wings at the ask and sells the centre at the bid, and $C(K_1)+C(K_2)\ge2C(K)\ge2C^{\rm bid}(H_K)$ for the midpoint $K$ of $K_1$ and $K_2$, by Theorem~\ref{thm:strike} and $C\ge C^{\rm bid}$.
 \end{remark}
 
 \section{The calibration algorithm}\label{sec:algo}
 
-Options $i=1,\dots,n$ with strike $K_i$, maturity $T_i$, out of the money, quote $C^{\rm mkt}_i$. Time grid $t_k=k\Delta t$ with every $T_i/\Delta t$ an integer. $M$ paths, split into training $\mathcal M_{\rm tr}$ and test $\mathcal M_{\rm te}$. $\alpha=0.975$. The reference family has one free scale $\sigma$.
+The data are quotes of several underlyings $a=1,\dots,A$. Underlying $a$ has a reference measure $P_a$ with one free scale $\sigma_{a,T}$ per maturity, and out-of-the-money options $i$ with strike $K_i$, maturity $T_i$ and quote $C^{\rm mkt}_{a,i}$. Time grid $t_k=k\Delta t$ with every $T_i/\Delta t$ an integer; $M$ paths, split into training $\mathcal M_{\rm tr}$ and test $\mathcal M_{\rm te}$; $\alpha=0.975$. A single underlying is the case $A=1$.
 
-\paragraph{Stage 0: is there a charge to measure?} Before $h$ is read, the grid must show a detectable charge. Three outcomes: \emph{charge present}; \emph{no material charge}; \emph{not identified} ($I_h$ below, or the $\sigma$--$h$ correlation above, a threshold fixed in advance). Detection compares the fits with $h=0$ and $h$ free against a null law simulated under the reference measure (the boundary $\chi^2$ law does not apply: all options share the same paths). Thresholds and a synthetic validation of this stage are fixed in the project notes; the stage has not yet been run.
+\paragraph{The problem.} The calibration solves two nested problems. \emph{Inner problem:} for each underlying, each option and each value of $\sigma$, the fair value $E_{a,i}(\sigma)$ and the tail capital $\Capl^*_{a,i}(\sigma)$ are computed under $P_a$, without using quotes or $h$ (Proposition~\ref{prop:decomp}). \emph{Outer problem:} $(\hat\sigma,\hat h)$ minimises
+\begin{equation}\label{eq:J}
+J(\sigma,h)=\sum_a\sum_iw_{a,i}\Big[C^{\rm mkt}_{a,i}-E_{a,i}(\sigma_{a,T_i})-h\,T_i\,\Capl^*_{a,i}(\sigma_{a,T_i})\Big]^2
+\end{equation}
+over one $\sigma_{a,T}$ per underlying and maturity and one $h$, with $0\le h\le1/T_{\max}$. Expected Shortfall is minimised over hedges, never over $\sigma$. The least-squares hedge of Step~3 is a control variate for the fair value and is distinct from the hedge of Step~4.
 
-\paragraph{Step 1: draws, once per seed,} independent of all parameters (common random numbers).
+The charge $h$ is a cost of capital per year. It belongs to the dealer, so it is common to all underlyings and maturities; what grows with maturity is the charge $hT\,\Capl^*$. The volatility belongs to the underlying. That $h$ is common is an economic assumption, which can be tested (Section~\ref{sec:common}); agreement between underlyings does not prove that the measures $P_a$ are right. Capital is measured option by option, without netting across underlyings.
 
-\paragraph{Step 2: paths for a given $\sigma$,} under the reference family with a martingale correction. In the Merton family used below, with jump intensity $\lambda_J$, jump law $N(\mu_J,\delta_J^2)$ and $\kappa=e^{\mu_J+\delta_J^2/2}-1$, the drift of $\ln S$ is $r-\lambda_J\kappa-\tfrac12\sigma^2$: the whole correction goes to the diffusion and the jump law is kept. An Esscher correction would also tilt the jump law.
+\paragraph{What separates volatility from the charge.} Within a maturity, $\sigma$ and $h$ are told apart only by the shape across strikes: $\sigma$ moves prices in proportion to vega, $h$ in proportion to capital. The useful information on $h$ is
+\begin{equation}\label{eq:info}
+\mathcal I_h=\sum_a\sum_T I_{a,T}\,(1-\varrho_{a,T}^2),\qquad I_{a,T}=\sum_{i:T_i=T}w_{a,i}\big(T_i\,\Capl^*_{a,i}\big)^2,
+\end{equation}
+with $\varrho_{a,T}$ the weighted correlation between the effects of $\sigma_{a,T}$ and of $h$ on the prices of that maturity. Several underlyings add information on $h$, but no new restriction between volatility and capital. A single scale for all maturities, or a curve $\sigma(T)$ with few parameters, would add information by assumption; we report the single scale only for comparison, and fit a curve to the estimated $\hat\sigma_{a,T}$ afterwards when an unquoted maturity has to be priced.
 
-\paragraph{Step 3: fair value by cross-fitted Hedged Monte Carlo.} For each maturity, backward in time, regress the value at $t_{k+1}$ on $[B(z_k),\,B(z_k)\Delta X_k]$, with $B$ orthonormal polynomials of degree 4 in the standardised log-price [Potters--Bouchaud--Sestovic 2001, unv.]. Coefficients are fitted on one half of the paths; the mean of the hedged payoff $H_i-\sum_k\hat b_k^\top B(z_k)\Delta X_k$ is taken on the other half; halves are swapped and averaged. Fitting and averaging on the same paths makes the hedge non-predictable with respect to the sample and biases the mean (Section~\ref{sec:validation}).
+\paragraph{Stage 0: can a charge be measured here?} Before reading $h$ we compute the smallest charge the quotes could reveal, $h_{\rm det}=2.49\,s_h$, where $s_h$ is the standard error of $\hat h$ implied by the quote noise and by $\mathcal I_h$, inflated by a factor $1.3$ for simulation error (set from the test of Section~\ref{sec:common}, before Stage~0 was run); $2.49=1.645+0.842$ corresponds to a one-sided test at the $5\%$ level with $80\%$ power. It uses no estimate of $h$. If $h_{\rm det}$ exceeds $0.06$ a year, the charge is declared \emph{not evaluable}. Otherwise $h$ is estimated under both readings below, and a charge is declared only if both estimates exclude zero at the $5\%$ level.
 
-\paragraph{Step 4: tail capital.} One hedge family per maturity, common to all its strikes: a constant position, Black--Scholes deltas with volatility $20\%$ at four anchor strikes $F_T\exp(z\,0.2\sqrt T)$, $z\in\{-2,-1,0,1\}$, and deltas at the forward with volatilities $12\%$ and $32\%$ (basis functions only). With gains $G^{(m)}_j$, solve on $\mathcal M_{\rm tr}$
+\paragraph{Step 1: draws, once per seed,} independent of all parameters (common random numbers) and independent across underlyings.
+
+\paragraph{Step 2: paths for a given $\sigma$,} under the reference family with a martingale correction. In the Merton family used below, with jump intensity $\lambda_J$, jump law $N(\mu_J,\delta_J^2)$ and $\kappa_J=e^{\mu_J+\delta_J^2/2}-1$, the drift of $\ln S$ is $r-\lambda_J\kappa_J-\tfrac12\sigma^2$: the whole correction goes to the diffusion and the jump law is kept. An Esscher correction would also tilt the jump law.
+
+\paragraph{Step 3: fair value by cross-fitted Hedged Monte Carlo.} For each maturity, backward in time, regress the value at $t_{k+1}$ on $[B(z_k),\,B(z_k)\Delta X_k]$, with $B$ orthonormal polynomials of degree 4 in the standardised log-price [Potters--Bouchaud--Sestovic 2001, unv.]. Coefficients are fitted on one half of the paths; the mean of the hedged payoff $H_i-\sum_k\hat b_k^\top B(z_k)\Delta X_k$ is taken on the other half; halves are swapped and averaged. Conditional on the fitting half, the coefficients are fixed and the hedge is predictable on the other half, so its gains have zero mean and the estimator is unbiased for $\E^P[H_i]$, whatever the quality of the regression. Fitting and averaging on the same paths loses this property and biases the mean (Section~\ref{sec:validation}).
+
+\paragraph{Step 4: tail capital.} One hedge family per maturity, common to all its strikes. With $v_a$ a volatility scale of the underlying, fixed in advance, the family has a constant position, Black--Scholes deltas with volatility $v_a$ at four strikes $F_T\exp(z\,v_a\sqrt T)$, $z\in\{-2,-1,0,1\}$, and deltas at the forward with volatilities $0.6\,v_a$ and $1.6\,v_a$ (basis functions only). With gains $G^{(m)}_j$, solve on $\mathcal M_{\rm tr}$
 \begin{equation}
 \min_{a,\tau,u\ge0}\;\tau+\frac{1}{(1-\alpha)|\mathcal M_{\rm tr}|}\sum_mu_m+\sum_ja_j\bar G_j\quad\text{s.t.}\quad u_m\ge H^{(m)}_i-\sum_ja_jG^{(m)}_j-\tau,
 \end{equation}
-(ES minus the sample mean of the residual, up to a constant) and measure $\widehat{\Capl}{}^*_i=\widehat{\mathrm{ES}}_\alpha(L)-\bar L$ on $\mathcal M_{\rm te}$, with $L=H_i-\sum_j\hat a_jG_j$ and $\widehat{\mathrm{ES}}_\alpha$ the empirical tail integral. The capital is computed at five scales $\sigma\in[0.8,1.2]\,\sigma_0$ and interpolated by a cubic spline.
+(ES minus the sample mean of the residual, up to a constant) and measure $\widehat{\Capl}{}^*_i=\widehat{\mathrm{ES}}_\alpha(L)-\bar L$ on $\mathcal M_{\rm te}$, with $L=H_i-\sum_j\hat a_jG_j$ and $\widehat{\mathrm{ES}}_\alpha$ the empirical tail integral. For fixed fitted coefficients the population capital satisfies $\Capl(\hat a)\ge\Capl^*$, and $\Capl^*$ itself is relative to the chosen family; out-of-sample capital is therefore biased upwards, which pushes $\hat h$ downwards.
 
-\paragraph{Step 5: variable projection.} With $r_i(\sigma)=C^{\rm mkt}_i-\widehat\E[H_i](\sigma)$, $x_i(\sigma)=T_i\widehat{\Capl}{}^*_i(\sigma)$ and $w_i=\mathrm{vega}_i^{-2}$,
-\begin{equation}
-\hat h(\sigma)=\min\Big\{\tfrac1{T_{\max}},\max\Big(0,\frac{\sum_iw_ir_ix_i}{\sum_iw_ix_i^2}\Big)\Big\},\qquad\hat\sigma=\argmin_\sigma\sum_iw_i\big(r_i(\sigma)-\hat h(\sigma)x_i(\sigma)\big)^2,
-\end{equation}
-by a bounded one-dimensional search started from $\sigma_0=\sqrt{2\pi}\,C^{\rm mkt}_{\rm ATMF,1Y}/S_0$. Estimates at a bound are flagged.
+\paragraph{Step 5: calibration.} Fair value and capital are computed on fixed grids of $\sigma$ and interpolated by cubic splines. Given $h$, \eqref{eq:J} separates by underlying and maturity, so the search is one-dimensional in $h$, with one-dimensional problems in each $\sigma_{a,T}$ inside. For one underlying we search a grid of $h$; for several we solve the joint least-squares problem from two starting points and keep the better. The weights are $w_{a,i}=(\mathrm{vega}_{a,i}\,s_a)^{-2}$, with $s_a$ the scale of the quote noise of underlying $a$. Black--Scholes enters only as a numerical convenience: its vega scales the pricing errors. This does not impose its assumptions on the estimate; if the reference family is correct, the minimiser is the same for any positive weights. Estimates at a bound are flagged.
 
-\paragraph{Step 6: diagnostics.} $I_h=\sum_iw_ix_i^2$; the weighted correlation of the $\sigma$ and $h$ Jacobian columns; the fit in implied-volatility points; the count of discrete static-arbitrage violations of the fitted surface.
+\paragraph{Two readings.} In the main reading the jump law of each $P_a$ is fixed. In the control reading the intensity $\lambda_J$ and the mean $\mu_J$ of each underlying are fitted together with the volatilities and $h$; $\delta_J$ stays fixed. The fair value then adds to the estimate of Step~3 the exact difference between the Merton prices under the two jump laws, and the capital is recomputed at the fitted jumps until $\hat h$ changes by less than $0.001$, at most three times. In the control reading $P_a$ contains the jump premium of the market, and $h$ is a charge on top of it.
+
+\paragraph{Step 6: diagnostics.} The useful information \eqref{eq:info}; the fit in implied-volatility points; whether $\hat\sigma_{a,T}^2T$ increases with $T$; the count of discrete static-arbitrage violations of the fitted surface.
 
 \section{Validation on synthetic markets}\label{sec:validation}
 
-Grid: five maturities (1M, 3M, 6M, 1Y, 2Y), eight out-of-the-money strikes each, $K=F_T\exp(z\,0.2\sqrt T)$, $z\in\{-2,\dots,1.5\}$, rounded to listing steps; $S_0=100$, $r=3\%$, $\Delta t=1/120$; $M=20{,}000$ paths ($8{,}000$ training). Criteria were written before each run. Numbers are medians over seeds with interquartile ranges, generated from the result files.
+Grid: five maturities (1M, 3M, 6M, 1Y, 2Y), eight out-of-the-money strikes each, $K=F_T\exp(z\,v_a\sqrt T)$, $z\in\{-2,\dots,1.5\}$, rounded to listing steps; $S_0=100$, $r=3\%$, $\Delta t=1/120$; $M=20{,}000$ paths ($8{,}000$ training). With one underlying $v_a=20\%$. The GJR-GARCH experiments use daily steps, $\Delta t=1/252$, and, where capital is computed, add a delta evaluated at the conditional volatility of the path. Criteria were written before each run. Numbers are medians over seeds with interquartile ranges, generated from the result files.
 
 \input{results_validation.tex}
 
@@ -216,12 +281,13 @@ Grid: five maturities (1M, 3M, 6M, 1Y, 2Y), eight out-of-the-money strikes each,
 
 \section{Open questions}\label{sec:open}
 \begin{enumerate}[leftmargin=*]
-\item Consistency and error bounds of the numerical estimator relative to the exact problem.
-\item The dual and the existence result on general probability spaces; calendar consistency; convexity of the bid.
-\item Separating capital from premium: the surface alone does not; variation over time against measures of intermediary constraints is the candidate.
-\item Sensitivity of $\hat h$ to perturbations of the reference measure, and whether changes of $\hat h$ over time under a fixed measure are better identified than its level.
-\item Whether the density band and the bound $\mathrm{TV}(Q,P)\le\lambda$ appear in this form in the good-deal literature; until Jaschke and K\"uchler (2001) is read, novelty of the dual is not claimed.
-\item Market data: none used so far.
+\item \emph{Estimation error.} Consistency and rates for the numerical estimator, including the upward bias of the capital measured out of sample (Section~\ref{sec:algo}).
+\item \emph{Capital or premium.} One surface does not separate the cost of capital from other premia. Comparing charges across underlyings and following $\hat h$ over time against measures of intermediary constraints are the candidates.
+\item \emph{Jumps of unknown shape.} Fitting the jumps together with $h$ fails when their shape is wrong (Section~\ref{sec:common}). A test on the misfit that warns of it, with a stated error rate, is open; the one we tried failed (Section~\ref{sec:stage0}).
+\item \emph{Absence of a charge.} Stage~0 can fail to find a charge, but we have not shown that it can establish that there is none.
+\item \emph{Changes against levels.} Whether changes of $\hat h$ under a fixed measure are better identified than its level.
+\item \emph{Term structure of volatility.} A natural extension takes a deterministic volatility $\sigma(T)$ for the fair value and lets the capital charge carry the dependence on strike. With a single Gaussian measure this cannot work, because the capital per unit of vega is nearly constant across strikes (Remark~\ref{rem:fails}). It requires two measures, one for the fair value and one with tails for the capital, $\rho(Y)=(1-\lambda)\E^P[Y]+\lambda\,\mathrm{ES}^{P_c}_\alpha[Y]$, which remains a convex combination of coherent risk measures and so keeps the static no-arbitrage result. We leave this formulation to separate work.
+\item \emph{Infinite-dimensional hedge families.} Existence of an optimal hedge.
 \end{enumerate}
 
 \end{document}

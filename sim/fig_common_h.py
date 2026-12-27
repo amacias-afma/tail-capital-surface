@@ -18,4 +18,4 @@ for n, s in enumerate(lab):
 ax.set_yticks([-n for n in range(6)], list(lab.values()), color=ink); ax.set_xlabel("Pooled estimate of h (three underlyings, 20 evaluation seeds)", color=ink)
 ax.tick_params(length=0, colors=mut); plt.setp(ax.get_yticklabels(), color=ink); ax.grid(axis="x", color="#e6e5df", lw=.8); ax.set_axisbelow(True); [v.set_visible(False) for v in ax.spines.values()]
 ax.legend(loc="upper center", bbox_to_anchor=(.4, 1.12), ncol=3, frameon=False, labelcolor=ink); ax.text(1, -.17, "In S2 the true charge is 0.24 in A2 and 0.12 in A1 and A3.", transform=ax.transAxes, ha="right", fontsize=8, color=mut)
-f.tight_layout(); f.savefig("fig_common_h.png", dpi=180)
+f.tight_layout(); f.savefig("fig_common_h.png", dpi=180); f.savefig("../paper/figures/fig_common_h.pdf")
