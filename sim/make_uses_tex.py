@@ -17,10 +17,30 @@ def tab(T):
     return "\n".join(rf"{K:g} {a.loc[K,'type']} & {a.loc[K,'h']:.3f} & {b.loc[K,'h']:.3f} & {(b.loc[K,'h']-HOWN)*T*b.loc[K,'cap']:.2f} \\" for K in a.index)
 m1 = g[g.market == "M1"].h; m2p = g[(g.market == "M2") & (g.type == "put")].h; m2c = g[(g.market == "M2") & (g.type == "call")].h
 iqrmax = g.iqr.median()
+PC = pd.read_csv("results_paper_checks.csv", index_col=0).value; D = pd.read_csv("results_d_verdict.csv").set_index(["case", "reading"])
+CX = pd.read_csv("results_common_h_extension.csv").set_index("method").err_med
+B = pd.concat([pd.read_csv(f) for f in sorted(glob.glob("results_kva_books_*.csv"))]).groupby("book").median(numeric_only=True)
+TR = pd.concat([pd.read_csv(f) for f in sorted(glob.glob("results_kva_trade_*.csv"))]).groupby(["book", "side"]).median(numeric_only=True)
+AL = pd.concat([pd.read_csv(f) for f in sorted(glob.glob("results_kva_alloc_*.csv"))]); above = int((AL.contribution > AL.alone_fit + 1e-6).sum())
+brow = lambda b, lab: rf"{lab} & {B.sum_alone[b]:.1f} & {B.book_cap[b]:.1f} & {100*B.reduction[b]:.0f}\% & {B.kva_sum[b]:.2f} & {B.kva_book[b]:.2f} & {TR.incremental[b, 'sell']:.2f} & {TR.alone[b, 'sell']:.2f} \\"
+q1 = g[(g.market == "M1") & (g["T"] == 1.0) & (g.K == 95)].iloc[0]; kq = q1.h * q1.cap; ko = HOWN * q1.cap
 tex = rf"""\section{{What the reading is for}}\label{{sec:uses}}
-The implied charge is conditional on the reference measure of the user, as an implied volatility is conditional on Black--Scholes. It is useful for the same reason: it restates prices in a unit the user already manages, here a cost of capital per year on the Expected Shortfall of the risk the hedge leaves. Five uses follow; (b) and (c) are illustrated on synthetic data (Merton reference measure of Section~\ref{{sec:validation}}, {nseeds} seeds, medians; \texttt{{uses\_demo.py}}). The illustrations are descriptive: no hypothesis is tested.
+The implied charge is conditional on the reference measure of the user, as an implied volatility is conditional on Black--Scholes. It is useful for the same reason: it restates prices in a unit the user already manages, here a cost of capital per year on the Expected Shortfall of the risk the hedge leaves. Depending on a measure is not a defect in itself; what is required is to declare it and to say which uses are sensitive to it. Table~\ref{{tab:sens}} does so. Six uses follow; (b), (c) and (f) are illustrated on synthetic data (Merton reference measure of Section~\ref{{sec:validation}}, {nseeds} seeds, medians). The illustrations are descriptive: no hypothesis is tested.
 
-\paragraph{{(a) Pricing what is not quoted.}} Given a charge $h$ (calibrated on liquid vanillas, or the user's own cost of capital), any claim $H$ with maturity $T$ is priced as $\E^P[H]+hT\,\Capl^*(H)$, with the bid obtained from $-H$. This forward use needs no inversion and is not affected by the identification limits of Section~\ref{{sec:validation}}.
+\begin{{table}}[h]\centering\small
+\caption{{Sensitivity of the uses to the reference measure, as seen in this paper.}}\label{{tab:sens}}
+\begin{{tabular}}{{p{{4.6cm}}p{{3.2cm}}p{{6.6cm}}}}
+\toprule
+Use & Depends on & Effect of a wrong measure\\
+\midrule
+From a quote to $h_K$ and back, under the same $P$ & nothing else: exact & none\\
+Value of a hedge (b), capital of a book (f) & capital & correction rule: $+{PC.cap_rule_med_pct:.0f}\%$ in the median ({PC.cap_rule_min_pct:.0f}\% to {PC.cap_rule_max_pct:.0f}\%); omitting the jumps: capital falls to about {100*PC.cap_no_jumps_ratio:.0f}\%\\
+Level of $\hat h$, sell or not (c), charging once (f) & fair value and capital & correction rule: $\hat h$ from $0.12$ to {D.h_med['V2E','by_maturity']:.2f}\\
+\bottomrule
+\end{{tabular}}
+\end{{table}}
+
+\paragraph{{(a) Pricing what is not quoted.}} Given a charge $h$ (calibrated on liquid options, or the user's own cost of capital), any claim $H$ with maturity $T$ is priced as $\E^P[H]+hT\,\Capl^*(H)$, with the bid obtained from $-H$. This forward use needs no inversion, but the fair value still carries the error of the reference measure and of its correction rule (Section~\ref{{sec:validation}}). The charge can be estimated on liquid underlyings and carried to one with few quotes, which then only have to fix its volatilities. What is carried over is $h$, the price of capital; the tails that require the capital come from the reference measure of the illiquid underlying. In the test of Section~\ref{{sec:common}} this priced its unquoted options with a median error of {CX.h_common:.2f} vol points, against {CX.no_charge:.2f} without a charge. The resulting value contains no illiquidity premium.
 
 \paragraph{{(b) What a hedge is worth.}} $\Capl^*_K$ depends on the hedge set, and $hT$ times its reduction is the value of having that set. Table~\ref{{tab:hedge}} reports the one-year options under five sets: A no hedge; B a static position in the underlying; C the delta family rebalanced monthly; D the same family rebalanced every step; E the set D plus static positions in two options of the same maturity (the 85 put and the 125 call), entered at fair value, which ignores their own charge and is therefore an upper bound on their value. Over the 40 options of the grid the median capital left, as a share of the unhedged capital, is {100*share['B']:.0f}\% (B), {100*share['C']:.0f}\% (C), {100*share['D']:.0f}\% (D) and {100*share['E']:.0f}\% (E). For the one-year 95 put, with fair value {ex.EH:.2f}, the charge at $h=0.12$ falls from {H*ex.A:.2f} unhedged to {H*ex.D:.2f} with dynamic hedging and to {H*ex.E:.2f} when the two options are added: at this $h$ access to the two options is worth {H*(ex.D-ex.E):.2f} per unit of that put. The capital is zero for the two instruments themselves, as Proposition~\ref{{prop:bounds}}(iii) requires.
 
@@ -55,8 +75,38 @@ tex += rf"""
 
 The reading is a statement under the desk's measure. A flat $h_K$ above the own cost of capital says that selling and hedging pays for the capital it uses. A pattern in $h_K$, as in M2, says that the market pays more per unit of the desk's capital on some options, either because they are rich or because the desk's measure understates their risk; the number locates the disagreement, and does not say which side is right (Section~\ref{{sec:implied}}).
 
-\paragraph{{(d) A check of the user's risk model.}} An implausible charge together with a poor fit (V2b) signals that the reference measure lacks a risk the market prices. Read this way the calibration is an inexpensive test of the desk's model against the surface.
+\paragraph{{(d) A check of the reference measure.}} A poor fit signals that the reference measure lacks a risk the market prices. The warning is the misfit, not the level of the charge: without the jumps (V2b) the misfit is {D.iv_rmse['V2b','by_maturity']:.1f} vol points while the charge looks plausible. The check is one-sided: V2E shows that an error in the correction rule can more than double the charge with a misfit of {D.iv_rmse['V2E','by_maturity']:.1f} vol points.
 
 \paragraph{{(e) Monitoring.}} With the reference measure held fixed, changes of $\hat h$ over time would track the price of unhedgeable tail risk. Whether errors in the measure cancel in such changes is a conjecture, not yet tested.
+
+\subsection*{{(f) Capital valuation adjustment for a book}}
+\emph{{Charging the residual once.}} A desk that values a claim off a surface calibrated to market quotes and then adds its own capital valuation adjustment (KVA) may charge the same tail risk twice, because the quotes already pay for the risk the hedge leaves. In our terms the quote is $C^{{\rm mkt}}_K=\E^P[H_K]+\hat h_KT\,\Capl^*_K$. Adding $h_{{\rm own}}T\,\Capl^*_K$ to it overstates the desk's own price, $\E^P[H_K]+h_{{\rm own}}T\,\Capl^*_K$, by exactly $\hat h_KT\,\Capl^*_K=C^{{\rm mkt}}_K-\E^P[H_K]$. The consistent adjustment on top of the quote is $(h_{{\rm own}}-\hat h_K)T\,\Capl^*_K$, which is negative when the market already pays more than the desk requires. For the one-year 95 put in market M1 the fair value is {ex.EH:.2f} and the quote {ex.EH+kq:.2f}. With an own cost of capital of $0.08$ the desk's price is {ex.EH+ko:.2f}; adding its charge to the quote gives {ex.EH+kq+ko:.2f}, {100*(kq/(ex.EH+ko)):.0f}\% too much. This matters for products valued off a calibrated surface; for a quoted option the price is the market's and the question is use (c).
+
+\emph{{The capital of a book.}} For positions $H_1,\dots,H_n$ of common maturity $T$ (sold positions with sign $+$, bought with sign $-$), the adjustment is $\mathrm{{KVA}}=h_{{\rm own}}T\,\Capl^*(H_1+\dots+H_n)$, computed with one hedge for the whole book. A new trade $H$ is charged its increment, $h_{{\rm own}}T\,[\Capl^*(B+H)-\Capl^*(B)]$ for a book $B$, which can be negative.
+
+\begin{{proposition}}[Book capital and its allocation]\label{{prop:book}}
+Let $\Omega$ be finite, $\Phi$ linear and $\E^P[G(\varphi)]=0$ for every $\varphi\in\Phi$. Then (i) $\Capl^*(\sum_iH_i)\le\sum_i\Capl^*(H_i)$, and the increment of a trade $H$ is at most $\Capl^*(H)$. (ii) Let $Q^*$ attain the maximum in Proposition~\ref{{prop:dual}} with $\lambda=1$ for the book. The contributions $k_i=\E^{{Q^*}}[H_i]-\E^P[H_i]$ add up to the capital of the book, and $k_i\le\Capl^*(H_i)$ for every $i$.
+\end{{proposition}}
+\begin{{proof}}
+(i) $\ES-\E^P$ is subadditive and the sum of two hedges in $\Phi$ is in $\Phi$; take infima. (ii) By Propositions~\ref{{prop:decomp}} and~\ref{{prop:dual}} with $\lambda=1$, $\Capl^*(H)=\max_{{Q\in\mathcal Q_1}}\E^Q[H]-\E^P[H]$. Linearity in $H$ gives the sum; $Q^*$ is feasible for each $H_i$ but need not be its maximiser, which gives the bound.
+\end{{proof}}
+
+The allocation is the Euler, or risk-envelope, principle, which we do not claim as new; if $Q^*$ is not unique, neither is the allocation. Table~\ref{{tab:book}} illustrates it with the eight one-year options in three books. Netting reduces the capital by {100*B.reduction.min():.0f}\% to {100*B.reduction.max():.0f}\%, and the more the positions offset each other the larger the reduction. Selling one more 95 put costs {TR.incremental['L1_all_sold','sell']:.2f} of capital in the book of sold options and {TR.incremental['L3_puts_sold_calls_bought','sell']:.2f} in the book of sold puts and bought calls, against {TR.alone['L1_all_sold','sell']:.2f} alone. In the sample, {['none', str(above)][int(above > 0)]} of the {len(AL)} contributions exceeds the capital of its position alone.
+
+\begin{{table}}[h]\centering\small
+\caption{{Capital and capital valuation adjustment of three books of eight one-year options (medians over {nseeds} seeds, own cost of capital $0.08$). The last two columns are the capital of selling one more 95 put, in the book and alone.}}\label{{tab:book}}
+\begin{{tabular}}{{lccccccc}}
+\toprule
+ & \multicolumn{{3}}{{c}}{{capital}} & \multicolumn{{2}}{{c}}{{KVA}} & \multicolumn{{2}}{{c}}{{one more 95 put}}\\
+Book & sum & book & reduction & sum & book & in the book & alone\\
+\midrule
+{brow('L1_all_sold','All sold')}
+{brow('L2_spreads','Spreads')}
+{brow('L3_puts_sold_calls_bought','Puts sold, calls bought')}
+\bottomrule
+\end{{tabular}}
+\end{{table}}
+
+\emph{{Limits.}} The subtraction assumes that the desk trusts its $P$: if the excess of the quote pays for a risk that $P$ does not contain, discounting it understates the price. $\Capl^*$ is the ES of the residual to maturity, not regulatory capital, which has its own rules and horizons, and it is held constant over $[0,T]$, while the usual KVA integrates a profile of capital over time [Green--Kenyon--Dennis 2014, equation~(32)]. There the cost of capital is an internal input of the bank (their Section~3.1); here it is compared with the one the quotes imply. The overlap concerns only the capital for the market risk of the hedging residual; capital for counterparty credit risk, and the credit, funding and margin adjustments, are outside this paper. The books have one underlying and one maturity.
 """
 open("../paper/uses_section.tex", "w").write(tex)
