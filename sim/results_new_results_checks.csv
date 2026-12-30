@@ -1,0 +1,14 @@
+check,cases,value
+"calendar consistency, violations",400,0.0
+"dual minus primal, largest gap",400,3.552713678800501e-15
+"adequacy bound, violations",20000,0.0
+"bid example K=105, error against 95/24",1,4.440892098500626e-16
+"bid example K=110, error against 5/2",1,0.0
+"bid example K=115, error against 5/12",1,5.551115123125783e-17
+"bid example, butterfly",1,-0.6250000000000003
+"bid curve not convex, trees",150,16.0
+"ask curve not convex, trees",150,0.0
+"butterfly arbitrage at ask and bid, trees",150,0.0
+"allocation: sum minus book capital, largest",200,8.881784197001252e-15
+"allocation above stand-alone, books",200,0.0
+"book above sum of stand-alone, books",200,0.0
