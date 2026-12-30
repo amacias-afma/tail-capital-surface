@@ -3,7 +3,7 @@
 Alvaro Macías (AFMA Ingeniería SpA) and Jorge P. Zubelli (Khalifa University). Working draft; no market data used.
 
 ## Layout
-- `paper/` — LaTeX source and PDF of the working paper. `results_validation.tex`, `uses_section.tex` and `results_macros.tex` are generated from CSVs; do not edit by hand.
+- `paper/` — LaTeX source and PDF of the working paper. `results_validation.tex`, `uses_section.tex`, `results_macros.tex` and `uses_macros.tex` are generated from CSVs; do not edit by hand.
 - `sim/` — code and result CSVs (kept together: scripts read and write in this folder).
 - `sim/legacy/` — first-estimator scripts and superseded code, kept for the record. `*.bak` files contain known bugs (time grid 1/104, Merton formula); do not use.
 - `conference/fmf200/` — 3-page extended abstract submitted to FMF200 (University of Toronto, May 2027) on 19 Dec 2026. Note: as submitted it reported a G2 median width of 0.37; the re-run of 23 Dec gives 0.36.
